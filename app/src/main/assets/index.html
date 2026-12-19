@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>SolarCore EMS A50 Display V11.0</title>
+<style>
+:root{
+  --bg:#000000;--card:#090d16;--card2:#0f1626;--bd:#1b2840;--tx:#f1f5f9;--mu:#8a9bb5;
+  --ac:#38bdf8;--ok:#22c55e;--wn:#f59e0b;--er:#ef4444;--pu:#a855f7;
+  --rad:16px;--gap:10px;
+}
+body.th-cyber{--bg:#060c1a;--card:#0e172a;--card2:#14223d;--bd:#1e345a}
+body.th-ind{--bg:#0b0e12;--card:#141920;--card2:#1c232d;--bd:#2b3644;--ac:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  width:100%;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--tx);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;
+}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+
+/* Root Fullscreen Stage (Zero Scroll, Pixel-Shift Capable) */
+#stage{
+  width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  gap:8px;transition:transform 0.8s ease-out;
+}
+
+/* Ultra-Slim Ambient Top Micro-Bar (Notch & Corner-Safe, Zero Clip) */
+.mbar{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:2px 6px;min-height:24px;width:100%;overflow:hidden;
+}
+.mbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto;overflow:hidden}
+.mbar-c{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto}
+.mbar-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--er);box-shadow:0 0 8px var(--er);flex-shrink:0}
+.sdot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.sdot.c6{background:var(--wn);box-shadow:0 0 8px var(--wn)}
+.sdot.demo{background:var(--pu);box-shadow:0 0 8px var(--pu)}
+.mtxt{font-size:.75rem;font-weight:800;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mclk{font-size:.82rem;font-weight:900;color:#fde047;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+.mbatt{font-size:.72rem;font-weight:800;color:#4ade80;direction:ltr;white-space:nowrap;flex-shrink:0}
+.mbatt.wn{color:#fbbf24}.mbatt.er{color:#f87171}
+
+/* Tiny Circular Auto-Flip Timer Ring (Replaces Horizontal Bar) */
+.pring{width:17px;height:17px;flex-shrink:0;transform:rotate(-90deg);display:block}
+.pring-bg{fill:none;stroke:rgba(148,163,184,.22);stroke-width:2.6}
+.pring-fg{fill:none;stroke:var(--ac);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:43.98;stroke-dashoffset:43.98;transition:stroke-dashoffset 1s linear}
+
+/* Top Inline Slide Dots (Frees 100% of Bottom Screen Area) */
+.dots{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:99px;background:rgba(148,163,184,.3);transition:all .25s ease;cursor:pointer}
+.dot.act{width:15px;background:var(--ac)}
+
+@media (orientation: portrait) and (max-width: 520px){
+  .mbar{padding:2px 4px;gap:5px}
+  #mTitle{display:none}
+  .mtxt{font-size:.7rem}
+  .mclk{font-size:.78rem}
+  .mbatt{font-size:.69rem}
+  .dots{gap:4px}
+  .dot{width:5px;height:5px}
+  .dot.act{width:12px}
+}
+
+/* Slides Deck — Fills 100% of remaining viewport cleanly */
+#deck{flex:1 1 auto;min-height:0;position:relative;width:100%;overflow:hidden}
+.slide{
+  position:absolute;top:0;right:0;bottom:0;left:0;
+  display:flex;flex-direction:column;gap:var(--gap);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .24s ease;overflow:hidden;contain:layout style paint;
+}
+.slide.act{opacity:1;visibility:visible;pointer-events:auto}
+.slide:not(.act) .f-anim{animation-play-state:paused!important}
+
+/* Reusable Card & Pills */
+.card{
+  background:var(--card);border:1px solid var(--bd);border-radius:var(--rad);
+  padding:12px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;
+}
+.ctitle{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  font-size:.8rem;font-weight:800;color:var(--mu);margin-bottom:7px;min-width:0;
+}
+.ctitle > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  font-size:.72rem;font-weight:800;border:1px solid var(--bd);background:var(--card2);
+  color:var(--tx);white-space:nowrap;direction:ltr;unicode-bidi:isolate;
+}
+.pill.ok{border-color:rgba(34,197,94,.5);color:#4ade80;background:rgba(34,197,94,.12)}
+.pill.wn{border-color:rgba(245,158,11,.5);color:#fbbf24;background:rgba(245,158,11,.12)}
+.pill.er{border-color:rgba(239,68,68,.5);color:#f87171;background:rgba(239,68,68,.14)}
+.pill.ac{border-color:rgba(56,189,248,.5);color:#7dd3fc;background:rgba(56,189,248,.12)}
+
+/* ==================== SLIDE 1: LIVE ENERGY FLOW ==================== */
+.s-flow{display:grid;grid-template-rows:1fr auto;gap:var(--gap)}
+.flow-card{justify-content:space-between}
+.flow-svg-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+.flow-svg{width:100%;height:100%;max-height:100%;display:block;direction:ltr}
+.flow-svg text{direction:ltr;unicode-bidi:isolate}
+.f-node{fill:var(--card2);stroke:var(--bd);stroke-width:1.6}
+.f-lbl{fill:var(--mu);font-size:11px;font-weight:800;text-anchor:middle}
+.f-val{fill:var(--tx);font-size:17px;font-weight:900;text-anchor:middle;font-variant-numeric:tabular-nums}
+.f-sub{fill:var(--mu);font-size:10.5px;font-weight:700;text-anchor:middle}
+.f-line{fill:none;stroke:#1a253a;stroke-width:4;stroke-linecap:round}
+.f-anim{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:9 14;opacity:0;transition:opacity .3s}
+.f-anim.on{opacity:1;animation:flFwd 1.8s steps(18) infinite}
+.f-anim.rev{opacity:1;animation:flRev 1.8s steps(18) infinite}
+@keyframes flFwd{from{stroke-dashoffset:46}to{stroke-dashoffset:0}}
+@keyframes flRev{from{stroke-dashoffset:0}to{stroke-dashoffset:46}}
+
+.flow-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.fkpi{
+  background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;
+  display:flex;flex-direction:column;justify-content:center;min-width:0;
+}
+.fkpi .kl{font-size:.72rem;color:var(--mu);font-weight:700}
+.fkpi .kv{font-size:1.45rem;font-weight:900;margin-top:2px;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;line-height:1.1}
+.fkpi .ks{font-size:.72rem;color:var(--mu);margin-top:2px;direction:ltr;unicode-bidi:isolate}
+
+/* ==================== SLIDE 2: BATTERY & SYSTEM HEALTH ==================== */
+.s-batt{display:grid;grid-template-rows:1.15fr 1fr;gap:var(--gap)}
+.batt-hero{align-items:center;justify-content:center;gap:12px}
+.ring-area{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;gap:18px;width:100%}
+.ring-box{position:relative;width:min(195px,44vw,30dvh);height:min(195px,44vw,30dvh);flex-shrink:0}
+.ring-box svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-pct{font-size:clamp(1.45rem,min(5.2vw,8.2dvh),2.5rem);font-weight:900;line-height:1;direction:ltr}
+.ring-v{font-size:clamp(.75rem,min(2.2vw,3.5dvh),1rem);color:var(--mu);font-weight:800;margin-top:3px;direction:ltr}
+.batt-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:7px;flex:1;min-width:0;min-height:0}
+.bstat{background:var(--card2);border:1px solid var(--bd);border-radius:13px;padding:7px 10px;display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;overflow:hidden}
+.bstat .bl{font-size:.69rem;color:var(--mu);font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bstat .bv{font-size:clamp(.95rem,min(2.9vw,4.8dvh),1.28rem);font-weight:900;direction:ltr;unicode-bidi:isolate;margin-top:2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sys-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;flex:1;min-height:0}
+.sys-tile{
+  background:var(--card2);border:1px solid var(--bd);border-radius:13px;padding:8px 11px;
+  display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;overflow:hidden;
+}
+.sys-tile .sl{font-size:.72rem;color:var(--mu);font-weight:700}
+.sys-tile .sv{font-size:clamp(1.1rem,3.2vw,1.45rem);font-weight:900;margin-top:3px;direction:ltr;unicode-bidi:isolate}
+.sys-tile .ss{font-size:.72rem;color:var(--mu);margin-top:2px;direction:ltr;unicode-bidi:isolate}
+
+/* ==================== SLIDE 3: CUSTOM WALL TILES ==================== */
+.s-wall{display:grid;gap:var(--gap);height:100%}
+.s-wall.g4{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.s-wall.g6{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
+.wtile{
+  background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 15px;
+  display:flex;flex-direction:column;justify-content:space-between;min-height:0;min-width:0;overflow:hidden;
+}
+.wlbl{font-size:clamp(.78rem,2.2vw,.95rem);font-weight:800;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wval{
+  font-size:clamp(1.9rem,6.8vw,3.6rem);font-weight:900;line-height:1.05;
+  direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;letter-spacing:-.5px;
+}
+.wsub{font-size:clamp(.72rem,2vw,.88rem);color:var(--mu);font-weight:700;direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wpbar{height:7px;border-radius:99px;background:#162033;overflow:hidden;margin-top:6px;flex-shrink:0}
+.wpbar > div{height:100%;border-radius:99px;transition:width .4s ease}
+
+/* ==================== SLIDE 4: ANALYTICS CHARTS ==================== */
+.s-anl{display:grid;grid-template-rows:1fr 1fr;gap:var(--gap)}
+.chart-box{flex:1 1 auto;min-height:0;width:100%;position:relative}
+.chart-box canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
+
+/* ==================== SLIDE 5: WEATHER & FLEET ==================== */
+.s-wx{display:grid;grid-template-rows:1.1fr 1fr;gap:var(--gap)}
+.wx-hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+.wx-big{
+  background:var(--card2);border:1px solid var(--bd);border-radius:15px;padding:12px 14px;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+}
+.wx-big .wv{font-size:clamp(2rem,6.5vw,3.3rem);font-weight:900;direction:ltr;unicode-bidi:isolate;line-height:1.05}
+.wx-big .wl{font-size:.8rem;color:var(--mu);font-weight:700;margin-bottom:4px}
+.wx-big .ws{font-size:.8rem;color:var(--mu);font-weight:700;margin-top:4px;direction:ltr;unicode-bidi:isolate}
+.fleet-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;flex:1;min-height:0;overflow:hidden;align-content:start}
+.fitem{
+  background:var(--card2);border:1px solid var(--bd);border-radius:12px;padding:9px 11px;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;
+}
+.fitem b{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ==================== LANDSCAPE MODE (ZERO-CLIP + NOTCH-SAFE!) ==================== */
+@media (orientation: landscape) and (min-width: 600px){
+  #stage{
+    padding:calc(4px + env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+    gap:6px;
+  }
+  .card{padding:9px 11px}
+  .ctitle{margin-bottom:6px;font-size:.78rem}
+
+  .s-flow{grid-template-rows:minmax(0,1fr);grid-template-columns:1.52fr 1fr;gap:8px}
+  .flow-kpis{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;min-height:0;height:100%}
+  .fkpi{
+    flex-direction:row;align-items:center;justify-content:space-between;gap:8px;
+    padding:5px 12px;min-height:0;overflow:hidden;border-radius:13px;
+  }
+  .fkpi .kl{font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fkpi .kval-grp{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0;flex-shrink:0}
+  .fkpi .kv{font-size:clamp(1rem,4.8dvh,1.38rem);margin-top:0;line-height:1.08}
+  .fkpi .ks{font-size:.69rem;margin-top:1px;line-height:1.1}
+
+  .s-batt{grid-template-rows:minmax(0,1fr);grid-template-columns:1.08fr 1fr;gap:8px}
+  .batt-hero{gap:6px}
+  .ring-area{flex-direction:column;gap:7px;min-height:0;height:100%}
+  .ring-box{width:min(126px,35dvh);height:min(126px,35dvh)}
+  .ring-pct{font-size:clamp(1.3rem,7.8dvh,2.05rem)}
+  .ring-v{font-size:clamp(.68rem,3.3dvh,.9rem);margin-top:2px}
+  .batt-meta{width:100%;flex:1 1 auto;min-height:0;gap:6px}
+  .bstat{padding:4px 9px;border-radius:11px}
+  .bstat .bl{font-size:.66rem}
+  .bstat .bv{font-size:clamp(.9rem,4.5dvh,1.18rem);margin-top:1px}
+  .sys-grid{gap:6px}
+  .sys-tile{padding:6px 10px;border-radius:11px}
+  .sys-tile .sv{font-size:clamp(.98rem,5dvh,1.32rem);margin-top:2px}
+  .sys-tile .ss{font-size:.68rem;margin-top:1px}
+
+  .s-wall.g6{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+  .s-wall.g4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+  .wtile{padding:10px 13px}
+  .wval{font-size:clamp(1.45rem,min(4.6vw,9.2dvh),2.9rem)}
+
+  .s-anl{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+
+  .s-wx{grid-template-rows:minmax(0,1fr);grid-template-columns:1.1fr 1fr;gap:8px}
+  .wx-big .wv{font-size:clamp(1.5rem,min(5.2vw,10dvh),2.7rem)}
+  .fleet-list{grid-template-columns:minmax(0,1fr);gap:6px}
+}
+
+/* ==================== AUTO-HIDE FLOATING TOUCH HUD ==================== */
+#hudDock{
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+  z-index:80;display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:rgba(9,15,28,.97);
+  border:1px solid #283c60;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.65);
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+}
+#hudDock.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.hbtn{
+  width:42px;height:42px;border-radius:50%;border:1px solid #283c60;background:#111c33;
+  color:var(--tx);font-size:1.08rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:.15s;flex-shrink:0;
+}
+.hbtn:active{transform:scale(.92)}
+.hbtn.act{background:var(--ac);border-color:var(--ac);color:#020617}
+
+/* ==================== SETTINGS MODAL OVERLAY ==================== */
+#setModal{
+  position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);
+  display:none;align-items:center;justify-content:center;padding:12px;
+}
+#setModal.show{display:flex}
+.set-sheet{
+  width:100%;max-width:760px;max-height:92dvh;background:var(--card);border:1px solid var(--bd);
+  border-radius:20px;display:flex;flex-direction:column;overflow:hidden;
+}
+.set-hdr{
+  flex:0 0 auto;padding:13px 16px;border-bottom:1px solid var(--bd);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.set-hdr h2{font-size:1rem;font-weight:900}
+.set-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;display:block}
+.set-sec{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:13px}
+.set-sec h3{font-size:.85rem;font-weight:800;color:var(--ac);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.fld{margin-bottom:8px}
+.fld label{display:block;font-size:.74rem;color:var(--mu);font-weight:700;margin-bottom:4px}
+input[type=text],input[type=number],select{
+  width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--bd);
+  background:#070c16;color:var(--tx);font-size:.86rem;font-weight:700;font-family:inherit;
+}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.chk{display:flex;align-items:center;gap:9px;padding:6px 2px;font-size:.82rem;font-weight:700;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--ac)}
+.sbtn{
+  padding:9px 14px;border-radius:10px;border:1px solid #283c60;background:#111c33;
+  color:var(--tx);font-weight:800;font-size:.82rem;cursor:pointer;font-family:inherit;
+}
+.sbtn.ok{background:#16a34a;border-color:#22c55e;color:#fff}
+.sbtn.ac{background:#0284c7;border-color:#38bdf8;color:#fff}
+.sbtn.wn{background:#b45309;border-color:#f59e0b;color:#fff}
+.set-ftr{
+  flex:0 0 auto;padding:11px 16px;border-top:1px solid var(--bd);
+  display:flex;gap:8px;justify-content:space-between;align-items:center;background:var(--card);
+}
+.slot-row{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.ch-ed-card{background:#070c16;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:9px}
+.ch-ed-hdr{font-size:.8rem;font-weight:800;color:#7dd3fc;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.ch-ser-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(30,45,74,.7)}
+.ch-ser-grid .chk{font-size:.76rem;padding:4px 2px;gap:6px;min-width:0}
+.ch-leg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.ch-leg .pill{padding:2px 7px;font-size:.66rem}
+@media(max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+
+/* ==================== ALERT BANNER, NIGHT CLOCK & EFFECTS ==================== */
+#alertBar{
+  position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  z-index:110;display:none;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;
+  background:rgba(153,27,27,.95);border:1px solid #f87171;color:#fff;font-weight:800;font-size:.84rem;
+  max-width:92vw;box-shadow:0 8px 28px rgba(0,0,0,.6);
+}
+#alertBar.show{display:flex}
+#alertBar.wn{background:rgba(146,64,14,.96);border-color:#fbbf24}
+#nightOverlay{position:fixed;inset:0;z-index:200;background:#000000;display:none;overflow:hidden;cursor:pointer}
+#nightOverlay.show{display:block}
+#nightMover{position:absolute;transition:left 2s ease,top 2s ease;text-align:center;min-width:250px;padding:12px}
+.n-time{font-size:clamp(3.6rem,11vw,5.8rem);font-weight:200;letter-spacing:2px;color:#38bdf8;opacity:.75;line-height:1;direction:ltr;font-variant-numeric:tabular-nums}
+.n-date{font-size:.95rem;color:#64748b;margin-top:6px;font-weight:700}
+.n-stats{display:flex;justify-content:center;gap:16px;margin-top:14px;font-size:1.1rem;font-weight:800;opacity:.8;direction:ltr}
+.n-hint{font-size:.7rem;color:#334155;margin-top:14px}
+
+#dimLayer{position:fixed;inset:0;z-index:150;background:#000;pointer-events:none;opacity:0;transition:opacity .4s}
+#edgeFlash{position:fixed;inset:0;z-index:160;pointer-events:none;transition:box-shadow .3s}
+#edgeFlash.er{box-shadow:inset 0 0 46px 10px rgba(239,68,68,.8)}
+#edgeFlash.ok{box-shadow:inset 0 0 46px 10px rgba(34,197,94,.8)}
+#edgeFlash.wn{box-shadow:inset 0 0 46px 10px rgba(245,158,11,.8)}
+@keyframes blinkRedTile{
+  0%,100%{background:rgba(127,29,29,.88);border-color:#ef4444;box-shadow:0 0 14px rgba(239,68,68,.55)}
+  50%{background:var(--card2);border-color:#7f1d1d;box-shadow:none}
+}
+@keyframes blinkRedSvg{
+  0%,100%{fill:rgba(153,27,27,.85);stroke:#ef4444;stroke-width:2.4}
+  50%{fill:var(--card2);stroke:#7f1d1d;stroke-width:1.6}
+}
+.tile-blink{animation:blinkRedTile 1s steps(2,start) infinite!important}
+.node-blink{animation:blinkRedSvg 1s steps(2,start) infinite!important}
+@keyframes critBgPulse{
+  0%,100%{background:#991b1b}
+  50%{background:#7f1d1d}
+}
+#critOverlay{
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:210;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;gap:14px;
+  background:#991b1b;color:#fff;animation:critBgPulse 1.2s steps(2,start) infinite;
+}
+#critOverlay.show{display:flex}
+.crit-title{font-size:clamp(1.25rem,4.5vw,2.1rem);font-weight:900;letter-spacing:.3px;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.crit-val{font-size:clamp(4rem,17vw,8.5rem);font-weight:900;line-height:1;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;text-shadow:0 4px 20px rgba(0,0,0,.45)}
+.crit-sub{font-size:clamp(.95rem,3vw,1.35rem);font-weight:800;color:#fecaca;direction:ltr;unicode-bidi:isolate}
+.crit-btn{
+  margin-top:10px;padding:14px 42px;border-radius:999px;border:2px solid #fff;
+  background:rgba(0,0,0,.35);color:#fff;font-size:clamp(1rem,3.2vw,1.3rem);
+  font-weight:900;cursor:pointer;font-family:inherit;transition:.15s;
+}
+.crit-btn:active{transform:scale(.95);background:rgba(0,0,0,.6)}
+#toast{
+  position:fixed;top:calc(38px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  z-index:220;padding:8px 15px;border-radius:11px;background:#0f172a;border:1px solid var(--ac);
+  color:#fff;font-weight:800;font-size:.82rem;display:none;box-shadow:0 8px 26px rgba(0,0,0,.65);
+}
+#toast.show{display:block}
+
+/* ===== SolarCore EMS V11 A50 Enhancements ===== */
+.v11-bar{display:inline-flex;align-items:center;gap:5px;margin-inline-start:4px}
+.v11-pill{height:28px;padding:0 9px;border-radius:999px;border:1px solid #1e3a5f;background:#0c172b;color:#7dd3fc;font-weight:800;font-size:.72rem;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.v11-pill.alm{border-color:#ef4444;background:rgba(239,68,68,.2);color:#fca5a5}
+.v11-ov{position:fixed;inset:0;background:rgba(2,6,23,.92);z-index:9900;display:none;flex-direction:column;padding:12px;overflow-y:auto}
+.v11-ov.show{display:flex}
+.v11-box{width:100%;max-width:860px;margin:auto;background:#0b1324;border:1px solid #1e3a5f;border-radius:16px;padding:14px;color:#f1f5f9}
+.v11-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px}
+.v11-hdr h2{font-size:1rem;color:#38bdf8;margin:0}
+.v11-x{width:34px;height:34px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:1rem;cursor:pointer}
+.v11-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.v11-tab{height:34px;padding:0 12px;border-radius:9px;border:1px solid #1e3152;background:#070d1a;color:#94a3b8;font-weight:800;font-size:.78rem;cursor:pointer}
+.v11-tab.act{background:#0284c7;border-color:#38bdf8;color:#fff}
+.v11-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}
+@media(max-width:600px){.v11-kpis{grid-template-columns:repeat(2,1fr)}}
+.v11-kpi{background:#070d1a;border:1px solid #1e293b;border-radius:11px;padding:9px 7px;text-align:center}
+.v11-kpi span{display:block;font-size:.7rem;color:#94a3b8;font-weight:700;margin-bottom:3px}
+.v11-kpi b{font-size:1rem;direction:ltr;white-space:nowrap}
+.v11-cwrap{position:relative;width:100%;height:240px;background:#040812;border:1px solid #16233d;border-radius:12px;overflow:hidden;touch-action:none}
+.v11-cwrap canvas{width:100%;height:100%;display:block}
+.v11-tip{position:absolute;top:8px;left:8px;background:rgba(15,23,42,.95);border:1px solid #38bdf8;border-radius:9px;padding:5px 9px;font-size:.74rem;direction:ltr;display:none;pointer-events:none}
+.v11-leg{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:8px;padding:6px;background:#070d1a;border-radius:10px}
+.v11-lgi{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:800;cursor:pointer}.v11-lgi.off{opacity:.35;text-decoration:line-through}
+.v11-lgd{width:10px;height:10px;border-radius:50%;display:inline-block}
+.v11-rows{display:flex;flex-direction:column;gap:7px;max-height:54vh;overflow-y:auto}
+.v11-row{display:flex;justify-content:space-between;align-items:center;background:#070d1a;border:1px solid #1e293b;border-radius:10px;padding:8px 11px;font-size:.84rem;gap:8px}
+.v11-row span{color:#94a3b8}.v11-row b{direction:ltr;color:#f8fafc}
+.v11-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.v11-btn{height:38px;border-radius:10px;border:1px solid #1e3a5f;background:#13203b;color:#7dd3fc;font-weight:800;font-size:.78rem;cursor:pointer}
+.v11-btn.ok{background:#16a34a;border-color:#22c55e;color:#fff}
+.f-node{cursor:pointer}
+
+</style>
+</head>
+<body>
+<div id="dimLayer"></div>
+<div id="edgeFlash"></div>
+<div id="toast"></div>
+
+<div id="alertBar" onclick="hideAlertBar()">
+  <span id="alertText">🚨 Alert</span>
+  <span style="opacity:.75;font-size:.76rem">✕</span>
+</div>
+
+<!-- FULLSCREEN 100dvh STAGE -->
+<div id="stage">
+  <!-- Ultra-Slim Micro Status Strip (Circular Timer + Top Dots + Zero-Clip Clock) -->
+  <div class="mbar">
+    <div class="mbar-l">
+      <span class="sdot" id="connDot"></span>
+      <span class="mtxt" id="mTitle">⚡ SolarCore EMS</span>
+      <span class="mtxt" id="mSrc" style="color:var(--ac)">--</span>
+    </div>
+    <div class="mbar-c">
+      <div class="dots" id="dotsBar"></div>
+      <svg class="pring" id="progRing" viewBox="0 0 18 18" aria-label="Auto-flip timer">
+        <circle class="pring-bg" cx="9" cy="9" r="7"/>
+        <circle class="pring-fg" id="progArc" cx="9" cy="9" r="7"/>
+      </svg>
+    </div>
+    <div class="mbar-r">
+      <span class="mbatt" id="mA50" style="display:none">📱 --%</span>
+      <span class="mclk" id="mClock">--:--</span>
+    </div>
+  </div>
+
+  <!-- SLIDES DECK -->
+  <div id="deck">
+
+    <!-- ==================== SLIDE 0: LIVE ENERGY FLOW ==================== -->
+    <section class="slide s-flow act" id="sl-flow">
+      <div class="card flow-card">
+        <div class="ctitle">
+          <span data-ar="⚡ تدفق الطاقة الحي" data-en="⚡ Live Energy Flow">⚡ تدفق الطاقة الحي</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <span class="pill" id="fMode">MODE --</span>
+            <span class="pill ok" id="fPop">POP --</span>
+            <span class="pill ac" id="fPcp">PCP --</span>
+          </div>
+        </div>
+        <div class="flow-svg-wrap">
+          <svg class="flow-svg" viewBox="0 0 460 250" preserveAspectRatio="xMidYMid meet">
+            <path class="f-line" d="M 92 54 Q 165 54 202 106"/>
+            <path class="f-line" d="M 368 54 Q 295 54 258 106"/>
+            <path class="f-line" d="M 202 144 Q 165 196 92 196"/>
+            <path class="f-line" d="M 258 144 Q 295 196 368 196"/>
+            <path id="flPv"   class="f-anim" stroke="#f59e0b" d="M 92 54 Q 165 54 202 106"/>
+            <path id="flGrid" class="f-anim" stroke="#22c55e" d="M 368 54 Q 295 54 258 106"/>
+            <path id="flBatt" class="f-anim" stroke="#38bdf8" d="M 202 144 Q 165 196 92 196"/>
+            <path id="flLoad" class="f-anim" stroke="#a855f7" d="M 258 144 Q 295 196 368 196"/>
+
+            <rect class="f-node" x="8" y="14" width="122" height="78" rx="15"/>
+            <text class="f-lbl" x="69" y="34">☀️ SOLAR PV</text>
+            <text class="f-val" x="69" y="60" fill="#fbbf24" id="svgPvW">0 W</text>
+            <text class="f-sub" x="69" y="79" id="svgPvSub">0 V · 0.0 A</text>
+
+            <rect class="f-node" id="svgGridRect" x="330" y="14" width="122" height="78" rx="15"/>
+            <text class="f-lbl" x="391" y="34">🔌 GRID AC</text>
+            <text class="f-val" x="391" y="60" fill="#4ade80" id="svgGridV">OFF</text>
+            <text class="f-sub" x="391" y="79" id="svgGridSub">0.0 Hz</text>
+
+            <rect class="f-node" x="174" y="88" width="112" height="74" rx="17" stroke="#38bdf8"/>
+            <text class="f-lbl" x="230" y="108">INVERTER</text>
+            <text class="f-val" x="230" y="132" fill="#7dd3fc" id="svgInvT">-- °C</text>
+            <text class="f-sub" x="230" y="150" id="svgBusV">BUS -- V</text>
+
+            <rect class="f-node" x="8" y="158" width="122" height="78" rx="15"/>
+            <text class="f-lbl" x="69" y="178">🔋 BATTERY</text>
+            <text class="f-val" x="69" y="204" fill="#38bdf8" id="svgBattW">0 W</text>
+            <text class="f-sub" x="69" y="223" id="svgBattSub">0% · 0.0 V</text>
+
+            <rect class="f-node" id="svgLoadRect" x="330" y="158" width="122" height="78" rx="15"/>
+            <text class="f-lbl" x="391" y="178">🏠 HOME LOAD</text>
+            <text class="f-val" x="391" y="204" fill="#c084fc" id="svgLoadW">0 W</text>
+            <text class="f-sub" x="391" y="223" id="svgLoadSub">0% · 0 VA</text>
+          </svg>
+        </div>
+      </div>
+      <div class="flow-kpis">
+        <div class="fkpi"><div class="kl" data-ar="إنتاج الشمس اليوم" data-en="PV Today">إنتاج الشمس اليوم</div><div class="kval-grp"><div class="kv" style="color:#fbbf24" id="kPvKwh">0.00 kWh</div><div class="ks" id="kPvCov">Cov 0%</div></div></div>
+        <div class="fkpi"><div class="kl" data-ar="استهلاك المنزل اليوم" data-en="Load Today">استهلاك المنزل اليوم</div><div class="kval-grp"><div class="kv" style="color:#c084fc" id="kLdKwh">0.00 kWh</div><div class="ks" id="kLdOut">220V · 50Hz</div></div></div>
+        <div class="fkpi"><div class="kl" data-ar="الفائض الشمسي" data-en="Solar Surplus">الفائض الشمسي</div><div class="kval-grp"><div class="kv" style="color:#4ade80" id="kSurp">+0 W</div><div class="ks" id="kShed">--</div></div></div>
+        <div class="fkpi"><div class="kl" data-ar="حدود الشحن" data-en="Charge Limits">حدود الشحن</div><div class="kval-grp"><div class="kv" style="color:#7dd3fc" id="kChgA">AC --A</div><div class="ks" id="kMaxA">MAX --A</div></div></div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 1: BATTERY & SYSTEM HEALTH ==================== -->
+    <section class="slide s-batt" id="sl-batt">
+      <div class="card batt-hero">
+        <div class="ctitle" style="width:100%">
+          <span data-ar="🔋 البطارية والتقدير الذكي" data-en="🔋 Battery &amp; Smart Estimator">🔋 البطارية والتقدير الذكي</span>
+          <span class="pill ac" id="bStage">IDLE</span>
+        </div>
+        <div class="ring-area">
+          <div class="ring-box">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#162134" stroke-width="10"/>
+              <circle id="battArc" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .6s ease,stroke .4s"/>
+            </svg>
+            <div class="ring-in">
+              <div class="ring-pct" id="ringPct">--%</div>
+              <div class="ring-v" id="ringVolt">--.- V</div>
+            </div>
+          </div>
+          <div class="batt-meta">
+            <div class="bstat"><div class="bl" data-ar="صافي التيار" data-en="Net Current">صافي التيار</div><div class="bv" id="bNetA">0.0 A</div></div>
+            <div class="bstat"><div class="bl" data-ar="صافي الاستطاعة" data-en="Net Power">صافي الاستطاعة</div><div class="bv" id="bNetW">0 W</div></div>
+            <div class="bstat"><div class="bl" data-ar="الوقت المتوقع" data-en="Estimated Time">الوقت المتوقع</div><div class="bv" style="color:#fde047" id="bEta">IDLE</div></div>
+            <div class="bstat"><div class="bl" data-ar="المخزون (Coulomb)" data-en="Remaining Wh">المخزون (Coulomb)</div><div class="bv" id="bWh">-- Wh</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ctitle">
+          <span data-ar="⚙️ قراءات الإنفرتر والحرارات" data-en="⚙️ Inverter &amp; Temperatures">⚙️ قراءات الإنفرتر والحرارات</span>
+          <span class="pill" id="bCmdSt">READY</span>
+        </div>
+        <div class="sys-grid">
+          <div class="sys-tile" id="tileGrid"><div class="sl" data-ar="كهرباء الشبكة" data-en="Grid AC">كهرباء الشبكة</div><div class="sv" id="sGridV">OFF</div><div class="ss" id="sGridF">0.0 Hz</div></div>
+          <div class="sys-tile" id="tileOut"><div class="sl" data-ar="خرج المنزل" data-en="AC Output">خرج المنزل</div><div class="sv" id="sOutV">-- V</div><div class="ss" id="sOutSub">0 W · 0.0 A</div></div>
+          <div class="sys-tile"><div class="sl" data-ar="باص الإنفرتر (DC Bus)" data-en="DC Bus Voltage">باص الإنفرتر (DC Bus)</div><div class="sv" style="color:#c084fc" id="sBusV">-- V</div><div class="ss" id="sPriSub">POP -- / PCP --</div></div>
+          <div class="sys-tile"><div class="sl" data-ar="الحرارات (INV / S3 / C6)" data-en="Temps (INV / S3 / C6)">الحرارات (INV / S3 / C6)</div><div class="sv" id="sInvT">-- °C</div><div class="ss" id="sMcuT">S3 --° · C6 --°</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: CUSTOM WALL BIG VIEW ==================== -->
+    <section class="slide s-wall g6" id="sl-wall"></section>
+
+    <!-- ==================== SLIDE 3: CUSTOMIZABLE DUAL ANALYTICS CHARTS ==================== -->
+    <section class="slide s-anl" id="sl-anl">
+      <div class="card">
+        <div class="ctitle">
+          <span id="chTitle0">📈 24h</span>
+          <div class="ch-leg" id="chLeg0"></div>
+        </div>
+        <div class="chart-box"><canvas id="chart0"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ctitle">
+          <span id="chTitle1">📊 7-Day</span>
+          <div class="ch-leg" id="chLeg1"></div>
+        </div>
+        <div class="chart-box"><canvas id="chart1"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: WEATHER & FLEET ==================== -->
+    <section class="slide s-wx" id="sl-wx">
+      <div class="card">
+        <div class="ctitle">
+          <span data-ar="🌤️ الطقس وتوقعات الشمس" data-en="🌤️ Weather &amp; Solar Forecast">🌤️ الطقس وتوقعات الشمس</span>
+          <span class="pill ac" id="wxRad">-- W/m²</span>
+        </div>
+        <div class="wx-hero">
+          <div class="wx-big">
+            <div class="wl" data-ar="حرارة الجو الخارجي" data-en="Outdoor Temp">حرارة الجو الخارجي</div>
+            <div class="wv" style="color:#38bdf8" id="wxTemp">--°C</div>
+            <div class="ws" id="wxRh">RH --% · Clouds --%</div>
+          </div>
+          <div class="wx-big">
+            <div class="wl" data-ar="شمس الغد المتوقعة" data-en="Tomorrow Sun">شمس الغد المتوقعة</div>
+            <div class="wv" style="color:#fbbf24" id="wxTmrw">-- h</div>
+            <div class="ws" id="wxRes">Dynamic Reserve --%</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ctitle">
+          <span data-ar="🛰️ أسطول عقد SolarCore EMS" data-en="🛰️ SolarCore EMS Fleet">🛰️ أسطول عقد SolarCore EMS</span>
+          <span class="pill ok" id="wxFleetCnt">0 Nodes</span>
+        </div>
+        <div class="fleet-list" id="wxFleetList"></div>
+      </div>
+    </section>
+
+  </div>
+
+</div>
+
+<!-- AUTO-HIDE FLOATING TOUCH HUD (Appears on Tap, Auto-hides in 4s) -->
+<div id="hudDock">
+  <button class="hbtn" onclick="stepSlide(-1)" title="Prev">◀</button>
+  <button class="hbtn act" id="btnPlay" onclick="toggleAutoFlip()" title="Auto Flip">⏸</button>
+  <button class="hbtn" onclick="stepSlide(1)" title="Next">▶</button>
+  <button class="hbtn" onclick="enterNightMode(true)" title="Night Clock">🌙</button>
+  <button class="hbtn" onclick="openSettings()" title="Settings">⚙️</button>
+</div>
+
+<!-- SETTINGS MODAL OVERLAY -->
+<div id="setModal">
+  <div class="set-sheet">
+    <div class="set-hdr">
+      <h2 data-ar="⚙️ إعدادات شاشة العرض (SolarCore EMS A50)" data-en="⚙️ Display Settings (SolarCore EMS A50)">⚙️ إعدادات شاشة العرض (SolarCore EMS A50)</h2>
+      <div style="display:flex;gap:6px">
+        <button class="sbtn" id="btnLang" onclick="toggleLang()">EN</button>
+        <button class="sbtn" onclick="closeSettings()">✕</button>
+      </div>
+    </div>
+
+    <div class="set-body">
+      <!-- 1. Slides & Auto-Flip -->
+      <div class="set-sec">
+        <h3 data-ar="🎞️ الصفحات والتقليب التلقائي (Full-Screen Slides)" data-en="🎞️ Slides &amp; Auto-Flip">🎞️ الصفحات والتقليب التلقائي (Full-Screen Slides)</h3>
+        <div class="g2">
+          <label class="chk"><input type="checkbox" id="sAutoFlip"><span data-ar="🔄 تفعيل التقليب التلقائي بين الصفحات" data-en="🔄 Enable Auto-Flip Slides">🔄 تفعيل التقليب التلقائي بين الصفحات</span></label>
+          <div class="fld"><label data-ar="مدة عرض كل صفحة (ثوانٍ)" data-en="Slide Duration (sec)">مدة عرض كل صفحة (ثوانٍ)</label><input type="number" id="sFlipSec" min="4" max="120"></div>
+        </div>
+        <div class="g2" style="margin-top:4px">
+          <label class="chk"><input type="checkbox" id="enFlow"><span data-ar="⚡ شاشة تدفق الطاقة الحي" data-en="⚡ Live Energy Flow">⚡ شاشة تدفق الطاقة الحي</span></label>
+          <label class="chk"><input type="checkbox" id="enBatt"><span data-ar="🔋 شاشة البطارية والإنفرتر" data-en="🔋 Battery &amp; Inverter">🔋 شاشة البطارية والإنفرتر</span></label>
+          <label class="chk"><input type="checkbox" id="enWall"><span data-ar="📺 شاشة التخصيصات الكبيرة" data-en="📺 Custom Wall Tiles">📺 شاشة التخصيصات الكبيرة</span></label>
+          <label class="chk"><input type="checkbox" id="enAnl"><span data-ar="📊 شاشة الرسوم والتحليلات" data-en="📊 Charts &amp; 7-Day Energy">📊 شاشة الرسوم والتحليلات</span></label>
+          <label class="chk"><input type="checkbox" id="enWx"><span data-ar="🌤️ شاشة الطقس والأسطول" data-en="🌤️ Weather &amp; Fleet">🌤️ شاشة الطقس والأسطول</span></label>
+        </div>
+      </div>
+
+      <!-- 2. Custom Wall Tiles -->
+      <div class="set-sec">
+        <h3>
+          <span data-ar="🧩 تخصيص بطاقات شاشة العرض البعيد" data-en="🧩 Custom Wall Tiles">🧩 تخصيص بطاقات شاشة العرض البعيد</span>
+          <select id="sWallCols" style="width:auto;padding:4px 8px;font-size:.76rem">
+            <option value="6">6 بطاقات (3×2)</option>
+            <option value="4">4 بطاقات عملاقة (2×2)</option>
+          </select>
+        </h3>
+        <div id="wallSlotsEd"></div>
+      </div>
+
+      <!-- 2b. Customizable Dual Analytics Charts -->
+      <div class="set-sec">
+        <h3>
+          <span data-ar="📊 تخصيص المخططين البيانيين (الطرفين)" data-en="📊 Customize Both Analytics Charts">📊 تخصيص المخططين البيانيين (الطرفين)</span>
+          <div style="display:flex;gap:5px">
+            <button type="button" class="sbtn" style="padding:4px 9px;font-size:.74rem" onclick="swapChartsCfg()" data-ar="⇄ تبديل" data-en="⇄ Swap">⇄ تبديل</button>
+            <button type="button" class="sbtn wn" style="padding:4px 9px;font-size:.74rem" onclick="clearDay24Data()" data-ar="🗑️ تصفير اليوم" data-en="🗑️ Clear 24h">🗑️ تصفير اليوم</button>
+          </div>
+        </h3>
+        <div id="chartsEd"></div>
+      </div>
+
+      <!-- 3. Connection & Node Registration -->
+      <div class="set-sec">
+        <h3>
+          <span data-ar="🌐 الاتصال والتسجيل كعقدة على الماستر" data-en="🌐 Master Connection &amp; Registration">🌐 الاتصال والتسجيل كعقدة على الماستر</span>
+          <button type="button" class="sbtn ac" id="btnDisc" onclick="runNativeDiscovery()" data-ar="🔍 بحث UDP 4210" data-en="🔍 Scan UDP 4210">🔍 بحث UDP 4210</button>
+        </h3>
+        <div class="g2">
+          <div class="fld"><label data-ar="عنوان IP الماستر (S3)" data-en="Master IP (S3)">عنوان IP الماستر (S3)</label><input type="text" id="sMasterIp"></div>
+          <div class="fld"><label data-ar="عنوان IP وحدة الإنفرتر (C6 احتياطي)" data-en="Backup C6 IP">عنوان IP وحدة الإنفرتر (C6 احتياطي)</label><input type="text" id="sC6Ip"></div>
+          <div class="fld"><label data-ar="اسم العقدة على الماستر" data-en="Desk Node ID">اسم العقدة على الماستر</label><input type="text" id="sNodeId" maxlength="20"></div>
+          <div class="fld"><label data-ar="سرعة التحديث (ثوانٍ)" data-en="Poll Interval (sec)">سرعة التحديث (ثوانٍ)</label><input type="number" id="sPollSec" min="1" max="10"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="sAutoReg"><span data-ar="🛰️ تسجيل الـ A50 تلقائياً كـ «وحدة طاولة» في أسطول الماستر" data-en="🛰️ Auto-register as Desk Node on Master">🛰️ تسجيل الـ A50 تلقائياً كـ «وحدة طاولة» في أسطول الماستر</span></label>
+        <label class="chk" id="rowAutoBoot" style="display:none"><input type="checkbox" id="sAutoBoot"><span data-ar="🚀 تشغيل تلقائي عند إقلاع الموبايل" data-en="🚀 Auto-launch on device boot">🚀 تشغيل تلقائي عند إقلاع الموبايل</span></label>
+        <label class="chk"><input type="checkbox" id="sDemo"><span data-ar="🧪 وضع المحاكاة التجريبي (Demo Mode)" data-en="🧪 Demo Simulation Mode">🧪 وضع المحاكاة التجريبي (Demo Mode)</span></label>
+      </div>
+
+      <!-- 4. AMOLED Protection & Appearance -->
+      <div class="set-sec">
+        <h3 data-ar="🖤 حماية شاشة AMOLED والسطوع والليل" data-en="🖤 AMOLED Protection, Brightness &amp; Night">🖤 حماية شاشة AMOLED والسطوع والليل</h3>
+        <div class="g2">
+          <div class="fld">
+            <label data-ar="الثيم البصري" data-en="Theme">الثيم البصري</label>
+            <select id="sTheme">
+              <option value="amoled">🖤 AMOLED True Black (#000000)</option>
+              <option value="cyber">🌌 Cyber Glass</option>
+              <option value="ind">⚙️ Industrial Slate</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label><span data-ar="السطوع" data-en="Brightness">السطوع</span>: <b id="sBrLbl">100%</b></label>
+            <input type="range" id="sBright" min="10" max="100" oninput="document.getElementById('sBrLbl').textContent=this.value+'%';applyBrightness(this.value)">
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="sPixelShift"><span data-ar="🛡️ إزاحة البيكسل التلقائية (Pixel Shift كل دقيقتين)" data-en="🛡️ Automatic Pixel Shift (every 2 min)">🛡️ إزاحة البيكسل التلقائية (Pixel Shift كل دقيقتين)</span></label>
+        <label class="chk"><input type="checkbox" id="sNightAuto"><span data-ar="🌙 الساعة الليلية السوداء تلقائياً (Night Clock)" data-en="🌙 Auto Night Clock Mode">🌙 الساعة الليلية السوداء تلقائياً (Night Clock)</span></label>
+        <div class="g2">
+          <div class="fld"><label data-ar="بداية الليل (ساعة 0–23)" data-en="Night Start Hour">بداية الليل (ساعة 0–23)</label><input type="number" id="sNightStart" min="0" max="23"></div>
+          <div class="fld"><label data-ar="نهاية الليل (ساعة 0–23)" data-en="Night End Hour">نهاية الليل (ساعة 0–23)</label><input type="number" id="sNightEnd" min="0" max="23"></div>
+        </div>
+      </div>
+
+      <!-- 5. Audio & Voice Alerts -->
+      <div class="set-sec">
+        <h3>
+          <span data-ar="🔊 التنبيهات الصوتية والنطق" data-en="🔊 Audio &amp; Voice Alerts">🔊 التنبيهات الصوتية والنطق</span>
+          <button type="button" class="sbtn ac" onclick="testAlertVoice()" data-ar="🔊 اختبار" data-en="🔊 Test">🔊 اختبار</button>
+        </h3>
+        <div class="g2">
+          <label class="chk"><input type="checkbox" id="sAlEn"><span data-ar="تفعيل التنبيهات الصوتية" data-en="Enable Audio Alerts">تفعيل التنبيهات الصوتية</span></label>
+          <label class="chk"><input type="checkbox" id="sAlTts"><span data-ar="🗣️ النطق الصوتي (TTS)" data-en="🗣️ Speak Alerts (TTS)">🗣️ النطق الصوتي (TTS)</span></label>
+          <label class="chk"><input type="checkbox" id="sAlGrid"><span data-ar="⚡ تنبيه عودة/انقطاع الشبكة" data-en="⚡ Grid On/Off Alert">⚡ تنبيه عودة/انقطاع الشبكة</span></label>
+          <label class="chk"><input type="checkbox" id="sAlQuiet"><span data-ar="🔇 كتم الصوت ليلاً" data-en="🔇 Mute at Night">🔇 كتم الصوت ليلاً</span></label>
+        </div>
+        <div class="g2" style="margin-top:4px">
+          <div class="fld"><label data-ar="تنبيه البطارية المنخفضة (%)" data-en="Low Battery Alert (%)">تنبيه البطارية المنخفضة (%)</label><input type="number" id="sAlBatt" min="5" max="80"></div>
+          <div class="fld"><label data-ar="تنبيه الحمل الزائد (W)" data-en="High Load Alert (W)">تنبيه الحمل الزائد (W)</label><input type="number" id="sAlLoad" min="500" max="10000"></div>
+        </div>
+        <div class="g3" style="margin-top:4px">
+          <div class="fld"><label data-ar="حد فولت الكهرباء الأعلى (V)" data-en="Grid High Volt (V)">حد فولت الكهرباء الأعلى (V)</label><input type="number" id="sAlGridHi" min="210" max="270"></div>
+          <div class="fld"><label data-ar="حد فولت الكهرباء الأدنى (V)" data-en="Grid Low Volt (V)">حد فولت الكهرباء الأدنى (V)</label><input type="number" id="sAlGridLo" min="110" max="210"></div>
+          <div class="fld"><label data-ar="حد تيار السحب الأعلى (A)" data-en="Max AC Current (A)">حد تيار السحب الأعلى (A)</label><input type="number" id="sAlAmpHi" step="0.5" min="1" max="60"></div>
+        </div>
+      </div>
+
+      <div style="text-align:center;color:#556580;font-size:.73rem;padding:2px 0 6px">
+        <span data-ar="تطوير:" data-en="Developed by:">تطوير:</span> <b style="color:#94a3b8">Nour Almoslem</b> · SolarCore EMS A50 Display V11.0
+      </div>
+    </div>
+
+    <div class="set-ftr">
+      <button class="sbtn wn" onclick="resetSettings()" data-ar="♻️ افتراضي" data-en="♻️ Reset">♻️ افتراضي</button>
+      <button class="sbtn ok" style="flex:1" onclick="saveSettings()" data-ar="💾 حفظ وتطبيق" data-en="💾 Save &amp; Apply">💾 حفظ وتطبيق</button>
+    </div>
+  </div>
+</div>
+
+<!-- NIGHT CLOCK OVERLAY -->
+<div id="nightOverlay" onclick="exitNightMode(true)">
+  <div id="nightMover" style="left:12%;top:22%">
+    <div class="n-time" id="nTime">00:00</div>
+    <div class="n-date" id="nDate">--</div>
+    <div class="n-stats">
+      <span id="nBatt" style="color:#22c55e">🔋 --%</span>
+      <span id="nGrid" style="color:#94a3b8">🔌 --</span>
+      <span id="nLoad" style="color:#a855f7">🏠 --W</span>
+    </div>
+    <div class="n-hint" data-ar="المس الشاشة للاستيقاظ" data-en="Tap anywhere to wake">المس الشاشة للاستيقاظ</div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN RED VOLTAGE / CURRENT ALARM OVERLAY -->
+<div id="critOverlay">
+  <div class="crit-title" id="critTitle">⚠️ تنبيه كهرباء</div>
+  <div class="crit-val" id="critVal">240 V</div>
+  <div class="crit-sub" id="critSub">--</div>
+  <button type="button" class="crit-btn" onclick="dismissCritOverlay()" data-ar="تجاهل" data-en="Dismiss">تجاهل</button>
+</div>
+
+<script>
+const STORAGE_KEY = 's2m_a50_disp_v2';
+const ALL_SLIDES = ['flow', 'batt', 'wall', 'anl', 'wx'];
+const DEFAULT_CFG = {
+  lang: 'ar',
+  masterIp: '192.168.10.155',
+  c6Ip: '192.168.10.100',
+  nodeId: 'S2M-A50-Wall',
+  pollSec: 2,
+  autoReg: true,
+  demo: false,
+  autoFlip: true,
+  flipSec: 12,
+  slides: { flow: true, batt: true, wall: true, anl: true, wx: true },
+  wallCols: 6,
+  wallTiles: ['batt_pct', 'pv_w', 'load_w', 'grid_v', 'clock', 'qpiri_pri'],
+  theme: 'amoled',
+  brightness: 100,
+  pixelShift: true,
+  nightAuto: true,
+  nightStart: 23,
+  nightEnd: 7,
+  alEn: true,
+  alTts: true,
+  alGrid: true,
+  alQuiet: true,
+  alBatt: 25,
+  alLoad: 3200,
+  alGridHi: 230,
+  alGridLo: 185,
+  alAmpHi: 16,
+  charts: [
+    { mode: 'pv_load_bp_24h', style: 'area', title: '', series: ['pv', 'lw', 'bp'] },
+    { mode: 'days7_bar',      style: 'bar',  title: '', series: ['gv', 'bv'] }
+  ]
+};
+
+const CHART_MODES = [
+  ['pv_load_bp_24h', '⚡ 24 ساعة: الألواح + الحمل + البطارية %',      '⚡ 24h: PV + Load + Batt %'],
+  ['pv_load_24h',    '☀️ 24 ساعة: الألواح مقابل الحمل (W)',          '☀️ 24h: Solar PV vs Load (W)'],
+  ['batt_24h',       '🔋 24 ساعة: البطارية (% + فولت V)',            '🔋 24h: Battery (% + Voltage)'],
+  ['batt_flow_24h',  '↕️ 24 ساعة: شحن وتفريغ البطارية (±W)',         '↕️ 24h: Battery Charge/Discharge (±W)'],
+  ['grid_24h',       '🔌 24 ساعة: كهرباء الشبكة (فولت وساعات الوصل)', '🔌 24h: Grid AC Voltage & Hours'],
+  ['surplus_24h',    '⚖️ 24 ساعة: الفائض والعجز الشمسي (±W)',        '⚖️ 24h: Solar Surplus / Deficit (±W)'],
+  ['temp_24h',       '🌡️ 24 ساعة: حرارة الإنفرتر (°C)',              '🌡️ 24h: Inverter Temperature (°C)'],
+  ['days7_bar',      '📊 آخر 7 أيام: الإنتاج مقابل الاستهلاك (kWh)', '📊 7-Day: PV vs Load (kWh)'],
+  ['days7_peak',     '🏔️ آخر 7 أيام: ذروة الألواح والحمل (Peak W)',  '🏔️ 7-Day: Peak PV vs Peak Load (W)'],
+  ['custom_24h',     '🎛️ مخصّص 24 ساعة (اختيار المنحنيات يدوياً)',   '🎛️ Custom 24h (Pick Curves)']
+];
+
+const CHART_STYLES = [
+  ['area', 'خط مع تظليل (Area)',    'Area Line'],
+  ['line', 'خط نقي (Line)',         'Clean Line'],
+  ['bar',  'أعمدة ساعية (24h Bar)', 'Hourly Bars']
+];
+
+const CUSTOM_SERIES = [
+  ['pv', '☀️ الألواح W',   '☀️ PV W',      'rgb(251,191,36)', '#fbbf24', 'W'],
+  ['lw', '🏠 الحمل W',     '🏠 Load W',    'rgb(192,132,252)', '#c084fc', 'W'],
+  ['bp', '🔋 البطارية %',  '🔋 Batt %',    'rgb(74,222,128)',  '#4ade80', '%'],
+  ['gv', '🔌 الشبكة V',    '🔌 Grid V',    'rgb(34,197,94)',   '#22c55e', 'V'],
+  ['bv', '⚡ فولت بطارية', '⚡ Batt V',    'rgb(56,189,248)',  '#38bdf8', 'BV'],
+  ['it', '🌡️ حرارة °C',    '🌡️ Temp °C',   'rgb(249,115,22)',  '#fb923c', 'C']
+];
+
+const WALL_METRICS = [
+  ['batt_pct',  '🔋 البطارية %',         '🔋 Battery %'],
+  ['batt_v',    '⚡ فولت البطارية',       '⚡ Battery V'],
+  ['batt_w',    '↕️ تدفق البطارية W',     '↕️ Battery Flow W'],
+  ['batt_eta',  '⏳ وقت البطارية ETA',    '⏳ Battery ETA'],
+  ['pv_w',      '☀️ طاقة الألواح W',      '☀️ Solar PV W'],
+  ['load_w',    '🏠 حمل المنزل W',        '🏠 Home Load W'],
+  ['ac_amp',    '⚡ تيار سحب المنزل A',    '⚡ Home AC Current A'],
+  ['load_pct',  '📊 نسبة الحمل %',        '📊 Load %'],
+  ['surplus_w', '⚖️ الفائض الشمسي W',     '⚖️ Solar Surplus W'],
+  ['solar_cov', '🌤️ التغطية الشمسية %',   '🌤️ Solar Coverage %'],
+  ['pv_kwh',    '📈 إنتاج اليوم kWh',     '📈 PV Today kWh'],
+  ['load_kwh',  '📉 استهلاك اليوم kWh',   '📉 Load Today kWh'],
+  ['grid_v',    '🔌 كهرباء الشبكة V',     '🔌 Grid AC V'],
+  ['inv_mode',  '⚙️ وضع الإنفرتر',        '⚙️ Inverter Mode'],
+  ['qpiri_pri', '🎛️ أولويات POP/PCP',     '🎛️ POP/PCP Priority'],
+  ['qpiri_amp', '⚡ أمبير الشحن AC/MAX',  '⚡ Charge AC/MAX'],
+  ['bus_v',     '🔋 فولت الباص DC Bus',   '🔋 DC Bus V'],
+  ['inv_temp',  '🌡️ حرارة الإنفرتر',      '🌡️ Inverter Temp'],
+  ['wx_temp',   '🌤️ حرارة الجو',          '🌤️ Outdoor Temp'],
+  ['wx_cloud',  '☁️ الغيوم %',            '☁️ Cloud Cover %'],
+  ['tmrw_sun',  '🌅 شمس الغد (ساعات)',    '🌅 Tomorrow Sun h'],
+  ['clock',     '🕒 الساعة الرقمية',      '🕒 Digital Clock'],
+  ['a50_batt',  '📱 بطارية الـ A50',      '📱 A50 Battery'],
+  ['fleet_cnt', '🛰️ عدد العقد المتصلة',   '🛰️ Fleet Online'],
+  ['shed',      '🛡️ حالة فصل الأحمال',    '🛡️ Load Shedding'],
+  ['night_budget','🌙 ميزانية الليل للصبح','🌙 Night Budget']
+];
+
+let CFG = loadCfg();
+let ST = {
+  src: 'OFFLINE', masterFails: 0, regOk: false, lastOkMs: 0,
+  d: {
+    bp:0, bv:0, bnw:0, bc:0, bd:0, best:0, coul_wh:0, scov:0,
+    pvw:0, p1v:0, p1a:0, pvkwh:0, ldkwh:0, lw:0, lva:0, lp:0,
+    gv:0, gf:0, ov:0, of:0, it:-99, et:-99, c6t:-99, busv:0,
+    md:'--', pop_n:'--', pcp_n:'--', ac_a:0, tot_a:0,
+    cmd_st:'READY', shed:'--', dyn_res:25, fc:'', bs_en:false, bs_note:'', nb_wh:0, na_wh:0, nn_wh:0, avg_lw:0, hrs_sol:0,
+    wx:{ok:false,t:0,rh:0,cl:0,rad:0,tsun:0}, nodes:[]
+  },
+  histLive: {bp:[], lw:[], pv:[]},
+  day24: null,
+  lastDay24SaveMs: 0,
+  histDays: [],
+  curSlideId: 'flow',
+  slideStartedMs: Date.now(),
+  prevGrid: null,
+  lastAlertTs: {},
+  nightManualOffUntil: 0,
+  a50Batt: null, a50Chg: false, a50Temp: 0,
+  audioCtx: null, shiftStep: 0,
+  polling: false, lastChartDrawMs: 0, wallBuiltKey: '', fleetKey: '',
+  cvSizeCache: {}, activeAlertKey: '', alertHideTm: null, critKey: '', critDismissed: {}
+};
+
+function loadCfg(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('s2m_a50_hmi_v10');
+    if (!raw) return {...DEFAULT_CFG, slides:{...DEFAULT_CFG.slides}, wallTiles:[...DEFAULT_CFG.wallTiles], charts:DEFAULT_CFG.charts.map(c=>({...c,series:[...c.series]}))};
+    const p = JSON.parse(raw);
+    const defCh = DEFAULT_CFG.charts.map(c => ({...c, series:[...c.series]}));
+    const ch = (Array.isArray(p.charts) && p.charts.length === 2)
+      ? [0,1].map(i => ({
+          ...defCh[i], ...(p.charts[i]||{}),
+          series: (p.charts[i] && Array.isArray(p.charts[i].series) && p.charts[i].series.length) ? [...p.charts[i].series] : [...defCh[i].series]
+        }))
+      : defCh;
+    return {
+      ...DEFAULT_CFG, ...p,
+      slides: {...DEFAULT_CFG.slides, ...(p.slides||{})},
+      wallTiles: Array.isArray(p.wallTiles) && p.wallTiles.length===6 ? p.wallTiles : [...DEFAULT_CFG.wallTiles],
+      charts: ch
+    };
+  } catch(e){
+    return {
+      ...DEFAULT_CFG, slides:{...DEFAULT_CFG.slides}, wallTiles:[...DEFAULT_CFG.wallTiles],
+      charts: DEFAULT_CFG.charts.map(c => ({...c, series:[...c.series]}))
+    };
+  }
+}
+function persistCfg(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(CFG)); }catch(e){} }
+function T(ar,en){ return CFG.lang === 'en' ? en : ar; }
+
+let toastTm = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTm); toastTm = setTimeout(()=>el.classList.remove('show'), 2300);
+}
+
+// ==================== SLIDE CAROUSEL ENGINE ====================
+function getEnabledSlides(){
+  const list = ALL_SLIDES.filter(id => CFG.slides[id]);
+  return list.length ? list : ['flow'];
+}
+function renderDots(){
+  const list = getEnabledSlides();
+  const bar = document.getElementById('dotsBar');
+  bar.innerHTML = list.map(id => `<div class="dot${id===ST.curSlideId?' act':''}" onclick="goToSlide('${id}')"></div>`).join('');
+}
+function goToSlide(id){
+  const list = getEnabledSlides();
+  if (!list.includes(id)) id = list[0];
+  ST.curSlideId = id;
+  ST.slideStartedMs = Date.now();
+  ALL_SLIDES.forEach(s => {
+    const el = document.getElementById('sl-' + s);
+    if (el) el.classList.toggle('act', s === id);
+  });
+  renderDots();
+  renderActiveSlide(true);
+}
+function stepSlide(delta){
+  const list = getEnabledSlides();
+  const idx = Math.max(0, list.indexOf(ST.curSlideId));
+  const nxt = list[(idx + delta + list.length) % list.length];
+  goToSlide(nxt);
+  pingHud();
+}
+function toggleAutoFlip(){
+  CFG.autoFlip = !CFG.autoFlip;
+  persistCfg();
+  ST.slideStartedMs = Date.now();
+  updateHudButtons();
+  toast(CFG.autoFlip ? T('▶️ التقليب التلقائي شغّال','▶️ Auto-Flip ON') : T('⏸️ تم تثبيت الصفحة','⏸️ Slide Pinned'));
+  pingHud();
+}
+function updateHudButtons(){
+  const bp = document.getElementById('btnPlay');
+  bp.textContent = CFG.autoFlip ? '⏸' : '▶';
+  bp.classList.toggle('act', !!CFG.autoFlip);
+}
+
+// Auto-Hide Floating HUD on Tap + Touch Swipe Left/Right
+let hudTm = null;
+function pingHud(){
+  const dock = document.getElementById('hudDock');
+  dock.classList.add('show');
+  clearTimeout(hudTm);
+  hudTm = setTimeout(()=>dock.classList.remove('show'), 4200);
+}
+let touchX0 = 0, touchY0 = 0;
+document.getElementById('stage').addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) return;
+  touchX0 = e.touches[0].clientX; touchY0 = e.touches[0].clientY;
+}, {passive:true});
+document.getElementById('stage').addEventListener('touchend', e => {
+  if (!e.changedTouches.length) return;
+  const dx = e.changedTouches[0].clientX - touchX0;
+  const dy = e.changedTouches[0].clientY - touchY0;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    stepSlide(dx < 0 ? 1 : -1);
+  } else if (Math.abs(dx) < 16 && Math.abs(dy) < 16) {
+    const dock = document.getElementById('hudDock');
+    if (dock.classList.contains('show')) dock.classList.remove('show');
+    else pingHud();
+  }
+}, {passive:true});
+document.getElementById('stage').addEventListener('click', e => {
+  if (e.pointerType === 'touch') return;
+  if (e.target.closest('.dot')) return;
+  pingHud();
+});
+
+// ==================== THEME, BRIGHTNESS, LANG, NIGHT CLOCK ====================
+function applyTheme(){
+  document.body.classList.remove('th-cyber','th-ind');
+  if (CFG.theme === 'cyber') document.body.classList.add('th-cyber');
+  else if (CFG.theme === 'ind') document.body.classList.add('th-ind');
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = CFG.theme === 'amoled' ? '#000000' : (CFG.theme === 'cyber' ? '#060c1a' : '#0b0e12');
+}
+function applyBrightness(val){
+  const v = Math.max(10, Math.min(100, Number(val) || 100));
+  if (window.S2MNative && S2MNative.setBrightness) {
+    try { S2MNative.setBrightness(v); document.getElementById('dimLayer').style.opacity = '0'; return; } catch(e){}
+  }
+  document.getElementById('dimLayer').style.opacity = ((100 - Math.max(30, v)) / 100 * 0.78).toFixed(2);
+}
+function applyLang(){
+  document.documentElement.lang = CFG.lang;
+  document.documentElement.dir = CFG.lang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('btnLang').textContent = CFG.lang === 'ar' ? 'EN' : 'عربي';
+  document.querySelectorAll('[data-ar][data-en]').forEach(el => {
+    el.textContent = el.getAttribute(CFG.lang === 'ar' ? 'data-ar' : 'data-en');
+  });
+  buildWallSlotEditors();
+  buildChartEditors();
+  renderAll();
+}
+function toggleLang(){ CFG.lang = CFG.lang === 'ar' ? 'en' : 'ar'; persistCfg(); applyLang(); }
+
+function inNightHours(){
+  const h = new Date().getHours();
+  const s = Number(CFG.nightStart), e = Number(CFG.nightEnd);
+  return s < e ? (h >= s && h < e) : (h >= s || h < e);
+}
+function enterNightMode(){
+  document.getElementById('hudDock').classList.remove('show');
+  document.getElementById('nightOverlay').classList.add('show');
+  if (window.S2MNative && S2MNative.setBrightness) { try { S2MNative.setBrightness(3); } catch(e){} }
+  moveNightClock(); updateNightClockUI();
+}
+function exitNightMode(manual=false){
+  document.getElementById('nightOverlay').classList.remove('show');
+  applyBrightness(CFG.brightness);
+  if (manual) ST.nightManualOffUntil = Date.now() + 10 * 60000;
+}
+function moveNightClock(){
+  if (!document.getElementById('nightOverlay').classList.contains('show')) return;
+  const mv = document.getElementById('nightMover');
+  const maxX = Math.max(10, window.innerWidth - 270);
+  const maxY = Math.max(10, window.innerHeight - 180);
+  mv.style.left = Math.round(10 + Math.random() * Math.max(1, maxX - 20)) + 'px';
+  mv.style.top  = Math.round(14 + Math.random() * Math.max(1, maxY - 28)) + 'px';
+}
+function updateNightClockUI(){
+  const now = new Date();
+  document.getElementById('nTime').textContent = now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+  document.getElementById('nDate').textContent = now.toLocaleDateString(CFG.lang==='ar'?'ar-EG':'en-US',{weekday:'long',day:'numeric',month:'short'});
+  const d = ST.d;
+  const nb = document.getElementById('nBatt');
+  nb.textContent = `🔋 ${Math.round(d.bp)}% · ${(d.bv||0).toFixed(1)}V`;
+  nb.style.color = d.bp <= CFG.alBatt ? '#ef4444' : (d.bp <= 50 ? '#f59e0b' : '#22c55e');
+  const ng = document.getElementById('nGrid');
+  ng.textContent = d.gv > 120 ? `🔌 ${Math.round(d.gv)}V` : '🔌 OFF';
+  ng.style.color = d.gv > 120 ? '#22c55e' : '#ef4444';
+  document.getElementById('nLoad').textContent = `🏠 ${Math.round(d.lw)}W`;
+}
+function runPixelShift(){
+  const st = document.getElementById('stage');
+  if (!CFG.pixelShift) { st.style.transform = 'none'; return; }
+  const pts = [[0,0],[3,0],[3,3],[0,3],[-3,3],[-3,0],[-3,-3],[0,-3],[3,-3]];
+  ST.shiftStep = (ST.shiftStep + 1) % pts.length;
+  const [x,y] = pts[ST.shiftStep];
+  st.style.transform = `translate3d(${x}px,${y}px,0)`;
+}
+
+// ==================== AUDIO & VOICE ALERTS ====================
+function ensureAudio(){
+  if (!ST.audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ST.audioCtx = new AC(); }
+  if (ST.audioCtx && ST.audioCtx.state === 'suspended') ST.audioCtx.resume().catch(()=>{});
+}
+function playTone(kind){
+  try {
+    ensureAudio(); if (!ST.audioCtx) return;
+    const ctx = ST.audioCtx, now = ctx.currentTime;
+    const seq = kind==='ok'?[[523,0,.14],[659,.15,.14],[784,.30,.24]]:(kind==='wn'?[[587,0,.16],[440,.18,.26]]:[[880,0,.12],[880,.16,.12],[660,.32,.28]]);
+    seq.forEach(([f,off,dur]) => {
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type = kind==='ok'?'sine':'triangle'; o.frequency.setValueAtTime(f, now+off);
+      g.gain.setValueAtTime(0.001, now+off); g.gain.exponentialRampToValueAtTime(0.22, now+off+0.02); g.gain.exponentialRampToValueAtTime(0.001, now+off+dur);
+      o.connect(g); g.connect(ctx.destination); o.start(now+off); o.stop(now+off+dur+0.02);
+    });
+  } catch(e){}
+}
+function hideAlertBar(onlyKey=''){
+  if (onlyKey && ST.activeAlertKey !== onlyKey) return;
+  clearTimeout(ST.alertHideTm);
+  ST.alertHideTm = null;
+  ST.activeAlertKey = '';
+  const ab = document.getElementById('alertBar');
+  if (ab) ab.classList.remove('show', 'wn');
+}
+function triggerAlert(key, kind, arMsg, enMsg, cooldownMs=90000){
+  const now = Date.now();
+  if (ST.lastAlertTs[key] && (now - ST.lastAlertTs[key]) < cooldownMs) return;
+  ST.lastAlertTs[key] = now;
+  const msg = T(arMsg, enMsg);
+  const fl = document.getElementById('edgeFlash'); fl.className = kind; setTimeout(()=>fl.className='', 2400);
+  if (kind==='er' || kind==='wn') {
+    const ab = document.getElementById('alertBar');
+    document.getElementById('alertText').textContent = (kind==='wn' ? '⚠️ ' : '🚨 ') + msg;
+    ab.classList.toggle('wn', kind==='wn');
+    ab.classList.add('show');
+    ST.activeAlertKey = key;
+    clearTimeout(ST.alertHideTm);
+    ST.alertHideTm = setTimeout(() => hideAlertBar(key), kind==='wn' ? 8000 : 12000);
+  } else {
+    toast('✅ ' + msg);
+  }
+  if (!CFG.alEn || (CFG.alQuiet && inNightHours())) return;
+  playTone(kind);
+  if (CFG.alTts) {
+    if (window.S2MNative && S2MNative.speak) { try { S2MNative.speak(msg, CFG.lang==='ar'?'ar':'en'); } catch(e){} }
+    else if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(msg); u.lang=CFG.lang==='ar'?'ar-SA':'en-US'; window.speechSynthesis.speak(u); } catch(e){}
+    }
+  }
+}
+function testAlertVoice(){
+  ensureAudio(); ST.lastAlertTs['test'] = 0;
+  const oldQ = CFG.alQuiet; CFG.alQuiet = false;
+  triggerAlert('test','ok','تم تفعيل التنبيهات الصوتية بنجاح','Audio alerts working properly',0);
+  CFG.alQuiet = oldQ;
+}
+
+// ==================== NATIVE ANDROID BRIDGE HOOKS ====================
+window.onNativeBattery = function(pct, chg, tempC){
+  ST.a50Batt = Math.round(pct); ST.a50Chg = !!chg; ST.a50Temp = tempC || 0;
+  const el = document.getElementById('mA50');
+  el.style.display = 'inline-block';
+  const tStr = ST.a50Temp > 0 ? ` · ${ST.a50Temp.toFixed(0)}°C` : '';
+  el.textContent = `📱 ${ST.a50Batt}%${ST.a50Chg?'⚡':''}${tStr}`;
+  el.className = 'mbatt' + (ST.a50Batt<=20 || ST.a50Temp>=43 ? ' er' : (ST.a50Chg && ST.a50Batt>=90 ? ' wn' : ''));
+  if (ST.a50Batt <= 20 && !ST.a50Chg) triggerAlert('a50_low','wn',`بطارية شاشة الموبايل منخفضة ${ST.a50Batt} بالمئة`,`Display battery low ${ST.a50Batt}%`,300000);
+  else if (ST.a50Chg || ST.a50Batt > 22) hideAlertBar('a50_low');
+  if (ST.a50Temp >= 44) triggerAlert('a50_hot','er',`حرارة بطارية الموبايل مرتفعة ${ST.a50Temp.toFixed(0)} درجة`,`Display battery hot ${ST.a50Temp.toFixed(0)}C`,300000);
+  else if (ST.a50Temp > 0 && ST.a50Temp < 42) hideAlertBar('a50_hot');
+};
+window.onNativeDiscover = function(jsonStr){
+  try {
+    const list = JSON.parse(jsonStr || '[]');
+    if (!list.length) { toast(T('لم يتم العثور على أجهزة على 4210','No devices found on UDP 4210')); return; }
+    list.forEach(dev => {
+      if (dev.role === 'master' && dev.ip) { CFG.masterIp = dev.ip; document.getElementById('sMasterIp').value = dev.ip; }
+      else if (dev.ip) { CFG.c6Ip = dev.ip; document.getElementById('sC6Ip').value = dev.ip; }
+    });
+    persistCfg(); restartPollers();
+    toast(T(`✅ تم اكتشاف ${list.length} جهاز`,`✅ Found ${list.length} device(s)`));
+  } catch(e){}
+};
+function runNativeDiscovery(){
+  if (window.S2MNative && S2MNative.discoverNodes) {
+    toast(T('🔍 جاري البحث عبر UDP 4210...','🔍 Scanning UDP 4210...'));
+    try { S2MNative.discoverNodes(); } catch(e){}
+  } else toast(T('متاح داخل تطبيق APK فقط','Available in APK only'));
+}
+function dismissCritOverlay(){
+  if (ST.critKey) ST.critDismissed[ST.critKey] = true;
+  ST.critKey = '';
+  const ov = document.getElementById('critOverlay');
+  if (ov) ov.classList.remove('show');
+}
+function updateCritOverlay(gv, acAmp, ld){
+  const gHi = (gv > CFG.alGridHi);
+  const gLo = (gv > 50 && gv < CFG.alGridLo);
+  const aHi = (acAmp >= CFG.alAmpHi);
+
+  // Re-arm dismissed alarms automatically once the condition clears
+  if (!gHi) ST.critDismissed.grid_hi = false;
+  if (!gLo) ST.critDismissed.grid_lo = false;
+  if (acAmp < CFG.alAmpHi - 0.8) ST.critDismissed.amp_hi = false;
+
+  let active = '';
+  if (gHi && !ST.critDismissed.grid_hi) active = 'grid_hi';
+  else if (gLo && !ST.critDismissed.grid_lo) active = 'grid_lo';
+  else if (aHi && !ST.critDismissed.amp_hi) active = 'amp_hi';
+
+  const ov = document.getElementById('critOverlay');
+  if (!ov) return;
+  if (!active) {
+    ST.critKey = '';
+    ov.classList.remove('show');
+    return;
+  }
+
+  ST.critKey = active;
+  const tEl = document.getElementById('critTitle');
+  const vEl = document.getElementById('critVal');
+  const sEl = document.getElementById('critSub');
+  if (active === 'grid_hi') {
+    tEl.textContent = T('🚨 فولت الكهرباء مرتفع!','🚨 GRID OVER-VOLTAGE!');
+    vEl.textContent = Math.round(gv) + ' V';
+    sEl.textContent = T(`الحد الأعلى: ${CFG.alGridHi} V · الحمل: ${Math.round(ld)} W`,`Max: ${CFG.alGridHi} V · Load: ${Math.round(ld)} W`);
+  } else if (active === 'grid_lo') {
+    tEl.textContent = T('🚨 فولت الكهرباء منخفض!','🚨 GRID UNDER-VOLTAGE!');
+    vEl.textContent = Math.round(gv) + ' V';
+    sEl.textContent = T(`الحد الأدنى: ${CFG.alGridLo} V · الحمل: ${Math.round(ld)} W`,`Min: ${CFG.alGridLo} V · Load: ${Math.round(ld)} W`);
+  } else {
+    tEl.textContent = T('🚨 تيار السحب مرتفع!','🚨 HIGH AC CURRENT!');
+    vEl.textContent = acAmp.toFixed(1) + ' A';
+    sEl.textContent = T(`الحد الأعلى: ${CFG.alAmpHi} A · الحمل: ${Math.round(ld)} W`,`Max: ${CFG.alAmpHi} A · Load: ${Math.round(ld)} W`);
+  }
+  ov.classList.add('show');
+}
+window.handleNativeBack = function(){
+  if (document.getElementById('critOverlay').classList.contains('show')) { dismissCritOverlay(); return true; }
+  if (document.getElementById('nightOverlay').classList.contains('show')) { exitNightMode(true); return true; }
+  if (document.getElementById('setModal').classList.contains('show')) { closeSettings(); return true; }
+  if (document.getElementById('hudDock').classList.contains('show')) { document.getElementById('hudDock').classList.remove('show'); return true; }
+  return false;
+};
+function initNativeHooks(){
+  if (window.S2MNative) {
+    document.getElementById('rowAutoBoot').style.display = 'flex';
+    if (S2MNative.setKeepScreenOn) try { S2MNative.setKeepScreenOn(true); } catch(e){}
+    if (S2MNative.getBatteryJson) {
+      try { const b = JSON.parse(S2MNative.getBatteryJson()); if (b && b.pct >= 0) window.onNativeBattery(b.pct, b.chg, b.temp); } catch(e){}
+    }
+  } else {
+    document.getElementById('btnDisc').style.display = 'none';
+    if (navigator.getBattery) navigator.getBattery().then(b => {
+      const u = () => window.onNativeBattery(b.level*100, b.charging, 0);
+      u(); b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u);
+    }).catch(()=>{});
+  }
+}
+
+// ==================== NETWORK: MASTER + DIRECT C6 + DESK REGISTRATION ====================
+async function fetchJson(url, opts={}, ms=2200){
+  const c = new AbortController(); const id = setTimeout(()=>c.abort(), ms);
+  try {
+    const r = await fetch(url, {...opts, signal: c.signal});
+    clearTimeout(id); if (!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  } catch(e){ clearTimeout(id); throw e; }
+}
+function normalizeC6(j){
+  return {
+    bp:j.bp||0, bv:j.bv||0, bnw:j.bnw||0, bc:j.ba>0?j.ba:0, bd:j.ba<0?Math.abs(j.ba):0,
+    best:0, coul_wh:0, scov:j.ldw>0?Math.min(100,(j.pvw/j.ldw)*100):(j.pvw>20?100:0),
+    pvw:j.pvw||0, p1v:j.pvv||0, p1a:j.pva||0, pvkwh:j.pvkwh||0, ldkwh:0,
+    lw:j.ldw||0, lva:j.ova||0, lp:j.op||0, gv:j.gv||0, gf:j.gf||0, ov:j.ov||0, of:j.of||0,
+    it:j.it!==undefined?j.it:-99, et:-99, c6t:j.et!==undefined?j.et:-99, busv:j.busv||0,
+    md:j.md||'--', pop_n:j.pop_n||'--', pcp_n:j.pcp_n||'--', ac_a:j.ac_a||0, tot_a:j.tot_a||0,
+    cmd_st:j.cmd_st||'READY', shed:j.shed||'Direct C6', dyn_res:25, fc:'',
+    wx:{ok:false,t:0,rh:0,cl:0,rad:0,tsun:0}, nodes:[]
+  };
+}
+const DAY24_KEY = 's2m_a50_day24_v3';
+const DAY24_SLOTS = 288; // 5-minute resolution across full 24h (00:00 -> 24:00)
+
+function todayDateKey(dt=new Date()){
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function emptyDay24(dateStr){
+  return {
+    date: dateStr,
+    pv:  new Array(DAY24_SLOTS).fill(null),
+    lw:  new Array(DAY24_SLOTS).fill(null),
+    bp:  new Array(DAY24_SLOTS).fill(null),
+    bv:  new Array(DAY24_SLOTS).fill(null),
+    bnw: new Array(DAY24_SLOTS).fill(null),
+    gv:  new Array(DAY24_SLOTS).fill(null),
+    it:  new Array(DAY24_SLOTS).fill(null)
+  };
+}
+function loadDay24(){
+  const today = todayDateKey();
+  try {
+    const raw = localStorage.getItem(DAY24_KEY) || localStorage.getItem('s2m_a50_day24_v2');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.date === today && Array.isArray(p.pv) && p.pv.length === DAY24_SLOTS) {
+        const base = emptyDay24(today);
+        ['pv','lw','bp','bv','bnw','gv','it'].forEach(k => {
+          if (Array.isArray(p[k]) && p[k].length === DAY24_SLOTS) base[k] = p[k];
+        });
+        return base;
+      }
+    }
+  } catch(e){}
+  return emptyDay24(today);
+}
+function saveDay24(force=false){
+  if (!ST.day24 || CFG.demo) return;
+  const now = Date.now();
+  if (!force && (now - ST.lastDay24SaveMs) < 60000) return;
+  ST.lastDay24SaveMs = now;
+  try { localStorage.setItem(DAY24_KEY, JSON.stringify(ST.day24)); } catch(e){}
+}
+function clearDay24Data(){
+  if (!confirm(T('تصفير منحنيات اليوم (24 ساعة) والبدء من جديد؟','Reset today 24h chart history?'))) return;
+  ST.day24 = emptyDay24(todayDateKey());
+  try { localStorage.removeItem(DAY24_KEY); localStorage.removeItem('s2m_a50_day24_v2'); } catch(e){}
+  if (!CFG.demo && ST.src === 'MASTER' && CFG.masterIp) {
+    fetchJson(`http://${CFG.masterIp}/api/v1/history24/clear`, {method:'POST'}, 2000).catch(()=>{});
+  }
+  drawAllCharts();
+  toast(T('🗑️ تم تصفير سجل اليوم','🗑️ 24h history cleared'));
+}
+function recordDay24Point(d, atDate=new Date()){
+  const dk = todayDateKey(atDate);
+  if (!ST.day24 || ST.day24.date !== dk) ST.day24 = emptyDay24(dk);
+  const slot = Math.max(0, Math.min(DAY24_SLOTS - 1, Math.floor((atDate.getHours() * 60 + atDate.getMinutes()) / 5)));
+  const rPv  = Math.max(0, Math.round(d.pvw || 0));
+  const rLw  = Math.max(0, Math.round(d.lw  || 0));
+  const rBp  = Math.max(0, Math.min(100, Math.round(d.bp || 0)));
+  const rBv  = d.bv > 5 ? +(Number(d.bv).toFixed(1)) : null;
+  const rBnw = Math.round(d.bnw || 0);
+  const rGv  = Math.max(0, Math.round(d.gv || 0));
+  const rIt  = (d.it !== undefined && d.it > -50) ? Math.round(d.it) : null;
+
+  ST.day24.pv[slot]  = ST.day24.pv[slot]  === null ? rPv  : Math.round(ST.day24.pv[slot]  * 0.65 + rPv  * 0.35);
+  ST.day24.lw[slot]  = ST.day24.lw[slot]  === null ? rLw  : Math.round(ST.day24.lw[slot]  * 0.65 + rLw  * 0.35);
+  ST.day24.bnw[slot] = ST.day24.bnw[slot] === null ? rBnw : Math.round(ST.day24.bnw[slot] * 0.65 + rBnw * 0.35);
+  ST.day24.bp[slot]  = rBp;
+  if (rBv !== null) ST.day24.bv[slot] = rBv;
+  ST.day24.gv[slot]  = rGv;
+  if (rIt !== null) ST.day24.it[slot] = rIt;
+  saveDay24(false);
+}
+function ensureDemoDay24(){
+  const now = new Date();
+  const dk = todayDateKey(now);
+  if (ST.day24 && ST.day24.date === dk && ST.day24._demo) return;
+  const d24 = emptyDay24(dk); d24._demo = true;
+  const curSlot = Math.floor((now.getHours() * 60 + now.getMinutes()) / 5);
+  for (let s = 0; s <= curSlot; s++) {
+    const hr = (s * 5) / 60;
+    const sun = (hr >= 6.5 && hr <= 17.5) ? Math.sin(((hr - 6.5) / 11) * Math.PI) : 0;
+    const pv = Math.round(sun * 2350 * (0.88 + 0.12 * Math.sin(s * 0.35)));
+    const lw = Math.round(320 + (hr >= 8 && hr <= 22 ? 420 : 120) + 180 * Math.abs(Math.sin(s * 0.22)));
+    const gridOn = (hr >= 1 && hr < 3) || (hr >= 11 && hr < 14) || (hr >= 19 && hr < 21.5);
+    d24.pv[s]  = pv;
+    d24.lw[s]  = lw;
+    d24.bp[s]  = Math.max(28, Math.min(100, Math.round(52 + sun * 48 - (hr > 18 ? (hr - 18) * 5 : 0))));
+    d24.bv[s]  = +(25.2 + (d24.bp[s] / 100) * 3.4).toFixed(1);
+    d24.bnw[s] = pv - lw + (gridOn && d24.bp[s] < 95 ? 550 : 0);
+    d24.gv[s]  = gridOn ? Math.round(212 + Math.sin(s * 0.4) * 6) : 0;
+    d24.it[s]  = Math.round(28 + sun * 18 + (lw / 1500) * 6);
+  }
+  ST.day24 = d24;
+}
+
+function generateDemo(){
+  ensureDemoDay24();
+  const t = Date.now()/1000;
+  const pv = Math.max(0, Math.round(1780 + Math.sin(t/10)*380));
+  const ld = Math.round(860 + Math.cos(t/7)*210);
+  const gv = 212, bnw = pv - ld, bv = +(26.9 + (bnw/3000)*0.8).toFixed(1), bp = 88;
+  ST.src = 'DEMO'; ST.regOk = true; ST.lastOkMs = Date.now();
+  ingest({
+    bp, bv, bnw, bc:bnw>0?+(bnw/bv).toFixed(1):0, bd:bnw<0?+(-bnw/bv).toFixed(1):0,
+    best:-75, coul_wh:8620, scov:100, pvw:pv, p1v:194, p1a:+(pv/194).toFixed(1),
+    pvkwh:10.84, ldkwh:6.92, lw:ld, lva:Math.round(ld*1.1), lp:Math.round(ld/50),
+    gv, gf:50.0, ov:220, of:50.0, it:36, et:39, c6t:35, busv:378, md:'Line',
+    pop_n:'SUB', pcp_n:'SNU', ac_a:50, tot_a:120, cmd_st:'DEMO_OK', shed:'All Tiers Active',
+    dyn_res:25, fc:'', wx:{ok:true,t:18.4,rh:49,cl:22,rad:590,tsun:8.6},
+    nodes:[
+      {id:'Inverter',ip:'192.168.10.100',role:'Inverter',on:true,lnk:'LAN'},
+      {id:CFG.nodeId,ip:'192.168.10.120',role:'Desk',on:true,lnk:'LAN'},
+      {id:'Relays-1',ip:'192.168.10.108',role:'Relays',on:true,lnk:'LAN'}
+    ]
+  });
+  if (!ST.histDays.length) ST.histDays=[{dt:'12-10',pv:11.2,ld:7.5,pk_pv:2420,pk_ld:1850},{dt:'12-11',pv:9.4,ld:8.1,pk_pv:2150,pk_ld:2100},{dt:'12-12',pv:13.8,ld:8.6,pk_pv:2680,pk_ld:1920},{dt:'12-13',pv:12.5,ld:7.9,pk_pv:2510,pk_ld:1740},{dt:'12-14',pv:8.9,ld:8.4,pk_pv:1980,pk_ld:2250},{dt:'12-15',pv:14.1,ld:9.1,pk_pv:2740,pk_ld:2040},{dt:'12-16',pv:10.8,ld:6.9,pk_pv:2350,pk_ld:1610}];
+}
+
+function ingest(d){
+  ST.d = d;
+  ST.histLive.bp.push(Math.round(d.bp||0));
+  ST.histLive.lw.push(Math.round(d.lw||0));
+  ST.histLive.pv.push(Math.round(d.pvw||0));
+  if (ST.histLive.bp.length > 60) { ST.histLive.bp.shift(); ST.histLive.lw.shift(); ST.histLive.pv.shift(); }
+  if (!CFG.demo && ST.day24 && ST.day24._demo) ST.day24 = loadDay24();
+  recordDay24Point(d);
+
+  const gv = d.gv || 0;
+  const gridNow = gv > 120;
+  const gridHiAl = (gv > CFG.alGridHi);
+  const gridLoAl = (gv > 50 && gv < CFG.alGridLo);
+  const acAmp = (d.ov > 100) ? ((d.lw || 0) / d.ov) : ((d.lw || 0) / 220);
+  const ampHiAl = (acAmp >= CFG.alAmpHi);
+
+  if (gridNow) hideAlertBar('grid_off');
+  if (CFG.alGrid && ST.prevGrid !== null && gridNow !== ST.prevGrid) {
+    if (gridNow) triggerAlert('grid_on','ok',`عادت كهرباء الشبكة ${Math.round(gv)} فولت`,`Grid restored at ${Math.round(gv)} volts`,15000);
+    else         triggerAlert('grid_off','wn','انقطعت كهرباء الشبكة، التحويل على البطارية','Grid lost, switched to battery',15000);
+  }
+  ST.prevGrid = gridNow;
+
+  if (gridHiAl) triggerAlert('grid_hi','er',`تحذير: فولت الكهرباء مرتفع ${Math.round(gv)} فولت`,`Warning: Grid over-voltage ${Math.round(gv)}V`,45000);
+  else hideAlertBar('grid_hi');
+  if (gridLoAl) triggerAlert('grid_lo','er',`تحذير: فولت الكهرباء منخفض ${Math.round(gv)} فولت`,`Warning: Grid under-voltage ${Math.round(gv)}V`,45000);
+  else hideAlertBar('grid_lo');
+  if (ampHiAl) triggerAlert('amp_hi','er',`تحذير: تيار السحب مرتفع ${acAmp.toFixed(1)} أمبير`,`Warning: High AC current ${acAmp.toFixed(1)}A`,45000);
+  else if (acAmp < CFG.alAmpHi - 0.8) hideAlertBar('amp_hi');
+  updateCritOverlay(gv, acAmp, d.lw || 0);
+
+  if (d.bp > 0 && d.bp <= CFG.alBatt) triggerAlert('low_batt','er',`البطارية منخفضة ${Math.round(d.bp)} بالمئة`,`Battery low ${Math.round(d.bp)}%`,180000);
+  else if (d.bp >= CFG.alBatt + 2) hideAlertBar('low_batt');
+  if (d.lw >= CFG.alLoad) triggerAlert('hi_load','er',`الحمل مرتفع ${Math.round(d.lw)} واط`,`High load ${Math.round(d.lw)} watts`,60000);
+  else if (d.lw < CFG.alLoad - 100) hideAlertBar('hi_load');
+  if (d.fc && d.fc.trim()) triggerAlert('inv_f','er',`عطل إنفرتر ${d.fc}`,`Inverter fault ${d.fc}`,120000);
+  else hideAlertBar('inv_f');
+  renderActiveSlide(false);
+}
+
+async function pollLive(){
+  if (ST.polling) return;
+  if (CFG.demo) { generateDemo(); return; }
+  ST.polling = true;
+  try { await pollLiveInner(); } finally { ST.polling = false; }
+}
+async function pollLiveInner(){
+  const mip = (CFG.masterIp||'').trim(), c6 = (CFG.c6Ip||'').trim();
+  if (mip) {
+    try {
+      const j = await fetchJson(`http://${mip}/api/v1/state`, {}, 2200);
+      ST.masterFails = 0; ST.src = 'MASTER'; ST.lastOkMs = Date.now();
+      ingest(j); return;
+    } catch(e){ ST.masterFails++; }
+  }
+  if (c6 && (!mip || ST.masterFails >= 2)) {
+    try {
+      const j = await fetchJson(`http://${c6}/api/v1/state`, {}, 2000);
+      ST.src = 'C6'; ST.regOk = false; ST.lastOkMs = Date.now();
+      ingest(normalizeC6(j)); return;
+    } catch(e){}
+  }
+  if (Date.now() - ST.lastOkMs > 12000) { ST.src = 'OFFLINE'; ST.regOk = false; updateMicroBar(); }
+}
+
+async function registerDeskNode(){
+  if (CFG.demo || !CFG.autoReg) { ST.regOk = CFG.demo; updateMicroBar(); return; }
+  const mip = (CFG.masterIp||'').trim(); if (!mip) return;
+  const body = JSON.stringify({
+    id:(CFG.nodeId||'S2M-A50-Wall').trim(), role:'Desk', link:'LAN',
+    rssi: ST.a50Batt!==null ? -Math.max(30, 100 - ST.a50Batt) : -45,
+    sc_cnt:0, mtr:false, r1:false, r2:false, ack_seq:0
+  });
+  try {
+    await fetchJson(`http://${mip}/api/satellite/report`, {method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'}, body}, 2000);
+    ST.regOk = true;
+  } catch(e){ ST.regOk = false; }
+  updateMicroBar();
+}
+
+async function pollHistories(){
+  if (CFG.demo || ST.src !== 'MASTER') return;
+  const mip = (CFG.masterIp||'').trim(); if (!mip) return;
+  let synced24 = false;
+  // V2.6: Sync complete 24-hour 5-min history directly from Master V10-Fix7 (/api/v1/history24)
+  try {
+    const h24 = await fetchJson(`http://${mip}/api/v1/history24`, {}, 3200);
+    if (h24 && Array.isArray(h24.d) && h24.d.length > 0) {
+      const dk = (h24.date && h24.date.length >= 8) ? h24.date : todayDateKey();
+      if (!ST.day24 || ST.day24.date !== dk) ST.day24 = emptyDay24(dk);
+      for (let i = 0; i < h24.d.length; i++) {
+        const r = h24.d[i];
+        if (!Array.isArray(r) || r.length < 8) continue;
+        const sl = r[0];
+        if (sl < 0 || sl >= DAY24_SLOTS) continue;
+        if (r[1] !== null) ST.day24.pv[sl]  = r[1];
+        if (r[2] !== null) ST.day24.lw[sl]  = r[2];
+        if (r[3] !== null) ST.day24.bp[sl]  = r[3];
+        if (r[4] !== null) ST.day24.bv[sl]  = +(r[4] / 10).toFixed(1);
+        if (r[5] !== null) ST.day24.bnw[sl] = r[5];
+        if (r[6] !== null) ST.day24.gv[sl]  = r[6];
+        if (r[7] !== null) ST.day24.it[sl]  = r[7];
+      }
+      saveDay24(false);
+      synced24 = true;
+    }
+  } catch(e){}
+
+  if (!synced24) {
+    try {
+      const h = await fetchJson(`http://${mip}/api/history`, {}, 2500);
+      if (Array.isArray(h.bp) && h.bp.length > 1) {
+        ST.histLive = {bp:h.bp, lw:h.lw||[], pv:h.pv||[]};
+        const nowMs = Date.now(), n = h.bp.length;
+        const dk = todayDateKey(new Date(nowMs));
+        if (!ST.day24 || ST.day24.date !== dk) ST.day24 = loadDay24();
+        for (let i = 0; i < n; i++) {
+          const dt = new Date(nowMs - (n - 1 - i) * 10000);
+          if (todayDateKey(dt) !== dk) continue;
+          const sl = Math.max(0, Math.min(DAY24_SLOTS - 1, Math.floor((dt.getHours() * 60 + dt.getMinutes()) / 5)));
+          if (ST.day24.lw[sl] === null) {
+            ST.day24.pv[sl] = Math.round((h.pv && h.pv[i]) || 0);
+            ST.day24.lw[sl] = Math.round((h.lw && h.lw[i]) || 0);
+            ST.day24.bp[sl] = Math.round(h.bp[i] || 0);
+          }
+        }
+        saveDay24(false);
+      }
+    } catch(e){}
+  }
+  try { const d7 = await fetchJson(`http://${mip}/api/v1/history`, {}, 2500); if (Array.isArray(d7.days)) ST.histDays = d7.days; } catch(e){}
+  if (ST.curSlideId === 'anl') drawAllCharts();
+}
+
+// ==================== RENDER ALL SLIDES ====================
+function updateMicroBar(){
+  const dot = document.getElementById('connDot');
+  dot.className = 'sdot ' + (ST.src==='MASTER'?'ok':(ST.src==='C6'?'c6':(ST.src==='DEMO'?'demo':'')));
+  const narrow = (window.innerWidth <= 520);
+  const srcTxt = narrow
+    ? (ST.src==='MASTER'?'S3':(ST.src==='C6'?'C6':(ST.src==='DEMO'?'DEMO':'OFF')))
+    : (ST.src==='MASTER'?'MASTER S3':(ST.src==='C6'?'DIRECT C6':(ST.src==='DEMO'?'DEMO':'OFFLINE')));
+  document.getElementById('mSrc').textContent = narrow ? srcTxt : (srcTxt + (ST.regOk ? ` · ${CFG.nodeId}` : ''));
+}
+
+function evalMetric(key){
+  const d = ST.d, surp = Math.round((d.pvw||0)-(d.lw||0)), netA = (d.bc||0)-(d.bd||0);
+  const eta = d.best>0?`-${Math.floor(d.best/60)}h${String(d.best%60).padStart(2,'0')}m`:(d.best<0?`+${Math.floor(-d.best/60)}h${String((-d.best)%60).padStart(2,'0')}m`:'IDLE');
+  const hm = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const onN = (d.nodes||[]).filter(n=>n.on).length;
+  switch(key){
+    case 'batt_pct':  return {lbl:T('🔋 البطارية','🔋 BATTERY'), val:`${Math.round(d.bp)}%`, sub:`${(d.bv||0).toFixed(1)} V · ${netA>=0?'+':''}${netA.toFixed(1)} A`, col:d.bp<=CFG.alBatt?'#ef4444':(d.bp<=50?'#f59e0b':'#22c55e'), bar:d.bp};
+    case 'batt_v':    return {lbl:T('⚡ فولت البطارية','⚡ BATT VOLT'), val:`${(d.bv||0).toFixed(1)} V`, sub:`${Math.round(d.bp)}%`, col:d.bv<23.5?'#ef4444':'#22c55e'};
+    case 'batt_w':    return {lbl:T('↕️ تدفق البطارية','↕️ BATT FLOW'), val:`${d.bnw>=0?'+':''}${Math.round(d.bnw||0)} W`, sub:`${netA>=0?'+':''}${netA.toFixed(1)} A`, col:d.bnw>20?'#22c55e':(d.bnw<-20?'#f59e0b':'#38bdf8')};
+    case 'batt_eta':  return {lbl:T('⏳ تقدير البطارية','⏳ BATT ETA'), val:eta, sub:`${Math.round(d.coul_wh||0)} Wh`, col:'#fde047'};
+    case 'pv_w':      return {lbl:T('☀️ طاقة الألواح','☀️ SOLAR PV'), val:`${Math.round(d.pvw||0)} W`, sub:`${Math.round(d.p1v||0)} V · ${(d.p1a||0).toFixed(1)} A`, col:(d.pvw||0)>80?'#fbbf24':'#64748b'};
+    case 'load_w':    { const a = (d.ov>100)?((d.lw||0)/d.ov):((d.lw||0)/220); const al = (d.lw||0)>=CFG.alLoad || a>=CFG.alAmpHi; return {lbl:T('🏠 حمل المنزل','🏠 HOME LOAD'), val:`${Math.round(d.lw||0)} W`, sub:`${a.toFixed(1)} A · ${d.lp||0}%`, col:al?'#ef4444':'#c084fc', blink:al}; }
+    case 'ac_amp':    { const a = (d.ov>100)?((d.lw||0)/d.ov):((d.lw||0)/220); const al = a>=CFG.alAmpHi; return {lbl:T('⚡ تيار الحمل','⚡ AC CURRENT'), val:`${a.toFixed(1)} A`, sub:`${Math.round(d.lw||0)} W · ${Math.round(d.ov||220)} V`, col:al?'#ef4444':(a>=CFG.alAmpHi*0.8?'#f59e0b':'#38bdf8'), blink:al}; }
+    case 'load_pct':  return {lbl:T('📊 نسبة الحمل','📊 LOAD %'), val:`${d.lp||0}%`, sub:`${Math.round(d.lw||0)} W`, col:(d.lp||0)>=80?'#ef4444':'#38bdf8', bar:d.lp||0};
+    case 'surplus_w': return {lbl:T('⚖️ الفائض الشمسي','⚖️ SURPLUS'), val:`${surp>=0?'+':''}${surp} W`, sub:`Cov ${Math.round(d.scov||0)}%`, col:surp>=150?'#22c55e':(surp<0?'#ef4444':'#f59e0b')};
+    case 'solar_cov': return {lbl:T('🌤️ التغطية الشمسية','🌤️ SOLAR COV'), val:`${Math.round(d.scov||0)}%`, sub:`PV ${Math.round(d.pvw||0)} W`, col:'#22c55e', bar:d.scov||0};
+    case 'pv_kwh':    return {lbl:T('📈 إنتاج اليوم','📈 PV TODAY'), val:`${(d.pvkwh||0).toFixed(2)}`, sub:'kWh', col:'#fbbf24'};
+    case 'load_kwh':  return {lbl:T('📉 استهلاك اليوم','📉 LOAD DAY'), val:`${(d.ldkwh||0).toFixed(2)}`, sub:'kWh', col:'#38bdf8'};
+    case 'grid_v':    { const gv=d.gv||0, hi=gv>CFG.alGridHi, lo=(gv>50&&gv<CFG.alGridLo), al=hi||lo; const subTxt=hi?T('⚠️ فولت مرتفع!','⚠️ OVER VOLT!'):(lo?T('⚠️ فولت منخفض!','⚠️ LOW VOLT!'):(gv>50?`${(d.gf||0).toFixed(1)} Hz`:T('منقطعة','Offline'))); return {lbl:T('🔌 كهرباء الشبكة','🔌 GRID AC'), val:gv>50?`${Math.round(gv)} V`:'OFF', sub:subTxt, col:al?'#ef4444':(gv>120?'#22c55e':'#ef4444'), blink:al}; }
+    case 'inv_mode':  return {lbl:T('⚙️ وضع الإنفرتر','⚙️ MODE'), val:d.md||'--', sub:`${d.pop_n||'--'} / ${d.pcp_n||'--'}`, col:d.md==='Line'?'#22c55e':'#f59e0b'};
+    case 'qpiri_pri': return {lbl:T('🎛️ الأولويات','🎛️ PRIORITY'), val:`${d.pop_n||'--'}/${d.pcp_n||'--'}`, sub:`AC ${d.ac_a||0}A · MAX ${d.tot_a||0}A`, col:'#38bdf8'};
+    case 'qpiri_amp': return {lbl:T('⚡ أمبير الشحن','⚡ CHG AMPS'), val:`${d.ac_a||0}/${d.tot_a||0} A`, sub:'AC / MAX', col:'#fbbf24'};
+    case 'bus_v':     return {lbl:T('🔋 باص الإنفرتر','🔋 DC BUS'), val:`${d.busv||0} V`, sub:`INV ${d.it>-50?Math.round(d.it):'--'}°C`, col:'#c084fc'};
+    case 'inv_temp':  return {lbl:T('🌡️ حرارة الإنفرتر','🌡️ INV TEMP'), val:d.it>-50?`${Math.round(d.it)} °C`:'-- °C', sub:`S3:${d.et>-50?Math.round(d.et):'--'}° C6:${d.c6t>-50?Math.round(d.c6t):'--'}°`, col:d.it>=60?'#ef4444':(d.it>=48?'#f59e0b':'#22c55e')};
+    case 'wx_temp':   return {lbl:T('🌤️ حرارة الجو','🌤️ OUTDOOR'), val:d.wx&&d.wx.ok?`${d.wx.t.toFixed(1)} °C`:'--', sub:d.wx&&d.wx.ok?`RH ${d.wx.rh}%`:'', col:'#38bdf8'};
+    case 'wx_cloud':  return {lbl:T('☁️ الغيوم','☁️ CLOUDS'), val:d.wx&&d.wx.ok?`${d.wx.cl}%`:'--', sub:d.wx&&d.wx.ok?`${Math.round(d.wx.rad||0)} W/m²`:'', col:'#94a3b8', bar:d.wx&&d.wx.ok?d.wx.cl:0};
+    case 'tmrw_sun':  return {lbl:T('🌅 شمس الغد','🌅 TMRW SUN'), val:d.wx&&d.wx.ok?`${(d.wx.tsun||0).toFixed(1)} h`:'--', sub:`Res ${d.dyn_res||25}%`, col:'#fbbf24'};
+    case 'clock':     return {lbl:T('🕒 الساعة','🕒 TIME'), val:hm, sub:new Date().toLocaleDateString(CFG.lang==='ar'?'ar-EG':'en-US',{weekday:'short',day:'numeric',month:'short'}), col:'#fde047'};
+    case 'a50_batt':  return {lbl:T('📱 بطارية A50','📱 A50 BATT'), val:ST.a50Batt!==null?`${ST.a50Batt}%`:'--', sub:ST.a50Chg?T('قيد الشحن ⚡','Charging ⚡'):T('على البطارية','Discharging'), col:ST.a50Batt!==null&&ST.a50Batt<=20?'#ef4444':'#22c55e', bar:ST.a50Batt||0};
+    case 'fleet_cnt': return {lbl:T('🛰️ الأسطول','🛰️ FLEET'), val:`${onN}/${(d.nodes||[]).length}`, sub:ST.src, col:'#38bdf8'};
+    case 'shed':      return {lbl:T('🛡️ فصل الأحمال','🛡️ SHEDDING'), val:d.shed||'--', sub:'', col:'#94a3b8'};
+    case 'night_budget': {
+      const nb = (d.nb_wh || 0) / 1000;
+      const ak = ((d.na_wh || 0) / 1000).toFixed(1), nk = ((d.nn_wh || 0) / 1000).toFixed(1);
+      if ((d.hrs_sol || 0) > 0) {
+        return {lbl:T('🌙 ميزانية الليل','🌙 NIGHT BUDGET'), val:`${nb>=0?'+':''}${nb.toFixed(1)} kWh`, sub:`Av ${ak}k · Nd ${nk}k`, col:nb>=0?'#4ade80':'#fbbf24'};
+      }
+      return {lbl:T('☀️ متاح بالبطارية','☀️ AVAIL WH'), val:`${ak} kWh`, sub:d.bs_note||T('نافذة شمس','Solar Window'), col:'#38bdf8'};
+    }
+    default:          return {lbl:'--', val:'--', sub:'', col:'#94a3b8'};
+  }
+}
+
+function renderFlowSlide(){
+  const d = ST.d, pv = Math.round(d.pvw||0), ld = Math.round(d.lw||0), bnw = Math.round(d.bnw||0);
+  const gridOn = (d.gv||0) > 120;
+  document.getElementById('fMode').textContent = `MODE ${d.md||'--'}`;
+  document.getElementById('fPop').textContent  = `POP ${d.pop_n||'--'}`;
+  document.getElementById('fPcp').textContent  = `PCP ${d.pcp_n||'--'}`;
+
+  document.getElementById('svgPvW').textContent     = `${pv} W`;
+  document.getElementById('svgPvSub').textContent   = `${Math.round(d.p1v||0)} V · ${(d.p1a||0).toFixed(1)} A`;
+  const gv = d.gv || 0, gHi = gv > CFG.alGridHi, gLo = (gv > 50 && gv < CFG.alGridLo), gAl = gHi || gLo;
+  document.getElementById('svgGridV').textContent   = gv > 50 ? `${Math.round(gv)} V` : 'OFF';
+  document.getElementById('svgGridV').setAttribute('fill', gAl ? '#f87171' : (gridOn ? '#4ade80' : '#ef4444'));
+  document.getElementById('svgGridSub').textContent = gHi ? 'HIGH V!' : (gLo ? 'LOW V!' : (gridOn ? `${(d.gf||0).toFixed(1)} Hz` : 'Offline'));
+  const gRect = document.getElementById('svgGridRect'); if (gRect) gRect.classList.toggle('node-blink', gAl);
+  document.getElementById('svgInvT').textContent    = d.it > -50 ? `${Math.round(d.it)} °C` : '-- °C';
+  document.getElementById('svgBusV').textContent    = `BUS ${d.busv||0} V`;
+  document.getElementById('svgBattW').textContent   = `${bnw>=0?'+':''}${bnw} W`;
+  document.getElementById('svgBattSub').textContent = `${Math.round(d.bp||0)}% · ${(d.bv||0).toFixed(1)} V`;
+  const acA = (d.ov > 100) ? (ld / d.ov) : (ld / 220), lAl = (acA >= CFG.alAmpHi || ld >= CFG.alLoad);
+  document.getElementById('svgLoadW').textContent   = `${ld} W`;
+  document.getElementById('svgLoadSub').textContent = `${acA.toFixed(1)} A · ${d.lp||0}%`;
+  const lRect = document.getElementById('svgLoadRect'); if (lRect) lRect.classList.toggle('node-blink', lAl);
+
+  const setFl = (id, mode, watts) => {
+    const el = document.getElementById(id);
+    const curMode = el.dataset.fm || '';
+    const durBand = mode ? (Math.abs(watts) > 1500 ? '1.1s' : (Math.abs(watts) > 500 ? '1.6s' : '2.2s')) : '';
+    if (curMode !== mode) {
+      el.classList.remove('on','rev');
+      if (mode) el.classList.add(mode);
+      el.dataset.fm = mode;
+    }
+    if (durBand && el.dataset.fd !== durBand) {
+      el.style.animationDuration = durBand;
+      el.dataset.fd = durBand;
+    }
+  };
+  setFl('flPv',   pv > 25 ? 'on' : '', pv);
+  setFl('flGrid', gridOn && (d.md==='Line'||d.md==='Bypass'||bnw>30) ? 'on' : '', ld);
+  setFl('flBatt', bnw > 25 ? 'on' : (bnw < -25 ? 'rev' : ''), bnw);
+  setFl('flLoad', ld > 15 ? 'on' : '', ld);
+
+  const surp = pv - ld;
+  document.getElementById('kPvKwh').textContent = `${(d.pvkwh||0).toFixed(2)} kWh`;
+  document.getElementById('kPvCov').textContent = `Cov ${Math.round(d.scov||0)}%`;
+  document.getElementById('kLdKwh').textContent = `${(d.ldkwh||0).toFixed(2)} kWh`;
+  document.getElementById('kLdOut').textContent = `${Math.round(d.ov||0)} V · ${(d.of||0).toFixed(1)} Hz`;
+  const ks = document.getElementById('kSurp');
+  ks.textContent = `${surp>=0?'+':''}${surp} W`; ks.style.color = surp >= 0 ? '#4ade80' : '#f87171';
+  const nbStr = (d.hrs_sol > 0 && d.nb_wh !== undefined) ? (`🌙 ${(d.nb_wh>=0?'+':'')}${(d.nb_wh/1000).toFixed(1)}kWh · ` + (d.bs_note || d.shed || '')) : (d.bs_en && d.bs_note ? d.bs_note : (d.shed || '--'));
+  document.getElementById('kShed').textContent = nbStr;
+  document.getElementById('kChgA').textContent = `AC ${d.ac_a||0} A`;
+  document.getElementById('kMaxA').textContent = `MAX ${d.tot_a||0} A`;
+}
+
+function renderBattSlide(){
+  const d = ST.d, bp = Math.max(0, Math.min(100, Math.round(d.bp||0))), bnw = Math.round(d.bnw||0), netA = (d.bc||0)-(d.bd||0);
+  const arc = document.getElementById('battArc');
+  const col = bp <= CFG.alBatt ? '#ef4444' : (bp <= 50 ? '#f59e0b' : '#22c55e');
+  arc.style.strokeDashoffset = (314.16 * (1 - bp/100)).toFixed(1); arc.style.stroke = col;
+  document.getElementById('ringPct').textContent = `${bp}%`; document.getElementById('ringPct').style.color = col;
+  document.getElementById('ringVolt').textContent = `${(d.bv||0).toFixed(1)} V`;
+  document.getElementById('bNetA').textContent = `${netA>=0?'+':''}${netA.toFixed(1)} A`;
+  document.getElementById('bNetW').textContent = `${bnw>=0?'+':''}${bnw} W`;
+  document.getElementById('bEta').textContent = d.best>0?`-${Math.floor(d.best/60)}h ${d.best%60}m`:(d.best<0?`+${Math.floor(-d.best/60)}h ${(-d.best)%60}m`:'IDLE');
+  document.getElementById('bWh').textContent = d.coul_wh ? `${Math.round(d.coul_wh)} Wh` : '-- Wh';
+  const stg = document.getElementById('bStage');
+  stg.textContent = bnw>25?T('⚡ يشحن','⚡ CHARGING'):(bnw<-25?T('🔋 تفريغ','🔋 DISCHARGING'):T('⏸️ مستقر','⏸️ IDLE'));
+  stg.className = 'pill ' + (bnw>25?'ok':(bnw<-25?'wn':'ac'));
+
+  document.getElementById('bCmdSt').textContent = d.cmd_st || 'READY';
+  const gv = d.gv || 0, gOn = gv > 120, gHi = gv > CFG.alGridHi, gLo = (gv > 50 && gv < CFG.alGridLo), gAl = gHi || gLo;
+  const sgv = document.getElementById('sGridV');
+  sgv.textContent = gv > 50 ? `${Math.round(gv)} V` : 'OFF'; sgv.style.color = gAl ? '#f87171' : (gOn ? '#4ade80' : '#ef4444');
+  document.getElementById('sGridF').textContent = gHi ? T('⚠️ فولت مرتفع!','⚠️ HIGH VOLT!') : (gLo ? T('⚠️ فولت منخفض!','⚠️ LOW VOLT!') : (gOn ? `${(d.gf||0).toFixed(1)} Hz` : T('منقطعة','Offline')));
+  const tG = document.getElementById('tileGrid'); if (tG) tG.classList.toggle('tile-blink', gAl);
+  const acA = (d.ov > 100) ? ((d.lw||0) / d.ov) : ((d.lw||0) / 220), lAl = (acA >= CFG.alAmpHi || (d.lw||0) >= CFG.alLoad);
+  document.getElementById('sOutV').textContent  = `${Math.round(d.ov||0)} V`;
+  document.getElementById('sOutSub').textContent = `${Math.round(d.lw||0)} W · ${acA.toFixed(1)} A`;
+  const tO = document.getElementById('tileOut'); if (tO) tO.classList.toggle('tile-blink', lAl);
+  document.getElementById('sBusV').textContent  = `${d.busv||0} V`;
+  document.getElementById('sPriSub').textContent = `${d.pop_n||'--'} / ${d.pcp_n||'--'} · ${d.ac_a||0}A`;
+  document.getElementById('sInvT').textContent  = d.it > -50 ? `${Math.round(d.it)} °C` : '-- °C';
+  document.getElementById('sMcuT').textContent  = `S3 ${d.et>-50?Math.round(d.et):'--'}° · C6 ${d.c6t>-50?Math.round(d.c6t):'--'}°`;
+}
+
+function renderWallView(){
+  const el = document.getElementById('sl-wall');
+  const cnt = CFG.wallCols === 4 ? 4 : 6;
+  const key = cnt + '|' + CFG.lang + '|' + CFG.wallTiles.slice(0, cnt).join(',');
+  el.classList.toggle('g4', cnt === 4);
+  el.classList.toggle('g6', cnt !== 4);
+  if (ST.wallBuiltKey !== key) {
+    ST.wallBuiltKey = key;
+    let html = '';
+    for (let i = 0; i < cnt; i++) {
+      html += `<div class="wtile" id="wt_${i}"><div class="wlbl" id="wl_${i}"></div><div class="wval" id="wv_${i}"></div><div class="wsub" id="wsb_${i}"></div><div class="wpbar" id="wpb_${i}" style="display:none"><div id="wpf_${i}"></div></div></div>`;
+    }
+    el.innerHTML = html;
+  }
+  for (let i = 0; i < cnt; i++) {
+    const m = evalMetric(CFG.wallTiles[i] || 'batt_pct');
+    const wt = document.getElementById('wt_' + i); if (wt) wt.classList.toggle('tile-blink', !!m.blink);
+    const lb = document.getElementById('wl_' + i);
+    const vl = document.getElementById('wv_' + i);
+    const sb = document.getElementById('wsb_' + i);
+    const pb = document.getElementById('wpb_' + i);
+    const pf = document.getElementById('wpf_' + i);
+    if (lb && lb.textContent !== m.lbl) lb.textContent = m.lbl;
+    if (vl) { if (vl.textContent !== m.val) vl.textContent = m.val; vl.style.color = m.col; }
+    if (sb && sb.textContent !== (m.sub || '')) sb.textContent = m.sub || '';
+    if (pb && pf) {
+      if (m.bar !== undefined) {
+        pb.style.display = '';
+        pf.style.width = Math.max(0, Math.min(100, m.bar)) + '%';
+        pf.style.background = m.col;
+      } else {
+        pb.style.display = 'none';
+      }
+    }
+  }
+}
+
+function renderWxSlide(){
+  const d = ST.d, wx = d.wx || {};
+  document.getElementById('wxRad').textContent  = wx.ok ? `${Math.round(wx.rad||0)} W/m²` : '-- W/m²';
+  document.getElementById('wxTemp').textContent = wx.ok ? `${(wx.t||0).toFixed(1)} °C` : '-- °C';
+  document.getElementById('wxRh').textContent   = wx.ok ? `RH ${wx.rh||0}% · Clouds ${wx.cl||0}%` : '--';
+  document.getElementById('wxTmrw').textContent = wx.ok ? `${(wx.tsun||0).toFixed(1)} h` : '-- h';
+  document.getElementById('wxRes').textContent  = `Reserve ${d.dyn_res||25}%`;
+
+  const nodes = d.nodes || [];
+  const onN = nodes.filter(n=>n.on).length;
+  document.getElementById('wxFleetCnt').textContent = `${onN}/${nodes.length} Online`;
+  const fKey = CFG.lang + '|' + nodes.slice(0,6).map(n => `${n.id}:${n.on?1:0}:${n.role||''}`).join(',');
+  if (ST.fleetKey !== fKey) {
+    ST.fleetKey = fKey;
+    document.getElementById('wxFleetList').innerHTML = nodes.length
+      ? nodes.slice(0,6).map(n => `<div class="fitem"><b>${n.id}</b><span class="pill ${n.on?'ok':'er'}">${n.on?(n.role||'OK'):'OFF'}</span></div>`).join('')
+      : `<div style="color:var(--mu);font-size:.82rem">${T('بانتظار بيانات العقد...','Waiting for fleet nodes...')}</div>`;
+  }
+}
+
+// ==================== HTML5 CANVAS CHARTS ====================
+function setupCv(id){
+  const c = document.getElementById(id); if (!c) return null;
+  const r = c.parentElement.getBoundingClientRect();
+  if (r.width < 20 || r.height < 20) return null;
+  const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+  const tw = Math.round(r.width * dpr), th = Math.round(r.height * dpr);
+  const prev = ST.cvSizeCache[id];
+  if (!prev || prev.tw !== tw || prev.th !== th) {
+    c.width = tw; c.height = th;
+    ST.cvSizeCache[id] = {tw, th};
+  }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  try { ctx.direction = 'ltr'; } catch(e){}
+  return {ctx, w:r.width, h:r.height};
+}
+function niceDynamicMax(peak, minFloor=40){
+  const raw = Math.max(minFloor * 0.5, (peak || 0) * 1.18);
+  const steps = [20,40,60,80,100,120,160,200,240,280,300,400,500,600,800,1000,1200,1600,2000,2400,3000,3600,4000,5000,6000,8000,10000,12000];
+  for (let i = 0; i < steps.length; i++) {
+    if (raw <= steps[i] && steps[i] >= minFloor) return steps[i];
+  }
+  return Math.max(minFloor, Math.ceil(raw / 2000) * 2000);
+}
+
+const CHART_SHORT_TITLES = {
+  pv_load_bp_24h: ['⚡ الطاقة والبطارية (24س)', '⚡ Power & Batt (24h)'],
+  pv_load_24h:    ['☀️ الألواح والحمل (24س)',   '☀️ PV vs Load (24h)'],
+  batt_24h:       ['🔋 البطارية والفولت (24س)', '🔋 Battery % & V (24h)'],
+  batt_flow_24h:  ['↕️ شحن وتفريغ (24س)',       '↕️ Batt Flow (24h)'],
+  grid_24h:       ['🔌 كهرباء الشبكة (24س)',    '🔌 Grid AC (24h)'],
+  surplus_24h:    ['⚖️ الفائض الشمسي (24س)',    '⚖️ Surplus (24h)'],
+  temp_24h:       ['🌡️ حرارة الإنفرتر (24س)',   '🌡️ Inv Temp (24h)'],
+  days7_bar:      ['📊 آخر 7 أيام (kWh)',       '📊 7-Day (kWh)'],
+  days7_peak:     ['🏔️ ذروة 7 أيام (W)',        '🏔️ 7-Day Peak (W)'],
+  custom_24h:     ['🎛️ مخطط مخصّص (24س)',       '🎛️ Custom (24h)']
+};
+function getDefaultChartTitle(mode){
+  const t = CHART_SHORT_TITLES[mode];
+  return t ? (CFG.lang === 'en' ? t[1] : t[0]) : mode;
+}
+
+function getChartLegendItems(chCfg){
+  switch (chCfg.mode) {
+    case 'pv_load_bp_24h': return [['● PV','#fbbf24'], ['● Load','#c084fc'], ['● Batt%','#4ade80']];
+    case 'pv_load_24h':    return [['● PV W','#fbbf24'], ['● Load W','#c084fc']];
+    case 'batt_24h':       return [['● Batt%','#4ade80'], ['● Volt','#38bdf8']];
+    case 'batt_flow_24h':  return [['▲ Chg +W','#4ade80'], ['▼ Dis -W','#fbbf24']];
+    case 'grid_24h':       return [['● Grid V','#22c55e']];
+    case 'surplus_24h':    return [['▲ Surplus','#4ade80'], ['▼ Deficit','#f87171']];
+    case 'temp_24h':       return [['● INV °C','#fb923c']];
+    case 'days7_bar':      return [['■ PV kWh','#fbbf24'], ['■ Load kWh','#38bdf8']];
+    case 'days7_peak':     return [['■ Peak PV','#fbbf24'], ['■ Peak Load','#c084fc']];
+    case 'custom_24h': {
+      const sel = (chCfg.series && chCfg.series.length) ? chCfg.series : ['pv','lw'];
+      return sel.map(k => {
+        const s = CUSTOM_SERIES.find(x => x[0] === k);
+        return s ? ['● ' + (CFG.lang==='en'?s[2].replace(/^[^\s]+\s/,''):s[1].replace(/^[^\s]+\s/,'')), s[4]] : null;
+      }).filter(Boolean);
+    }
+    default: return [];
+  }
+}
+
+function draw24hGrid(ctx, padL, padT, cw, ch, h, leftTicks, rightTicks){
+  ctx.strokeStyle = 'rgba(148,163,184,0.13)'; ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  const nH = leftTicks.length - 1;
+  for (let i = 0; i <= nH; i++) {
+    const y = padT + ch * i / nH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
+    ctx.fillText(leftTicks[i], padL - 4, y + 3);
+    if (rightTicks && rightTicks[i]) {
+      ctx.fillStyle = rightTicks[i].col || 'rgba(74,222,128,0.8)';
+      ctx.textAlign = 'left';
+      ctx.fillText(rightTicks[i].txt, padL + cw + 4, y + 3);
+    }
+  }
+  const hrStep = (cw < 190) ? 6 : 4;
+  const useFull = (cw >= 310);
+  for (let hr = 0; hr <= 24; hr += hrStep) {
+    const x = padL + (cw * hr / 24);
+    ctx.strokeStyle = 'rgba(148,163,184,0.09)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px monospace';
+    ctx.textAlign = (hr === 0) ? 'left' : (hr === 24 ? 'right' : 'center');
+    ctx.fillText(useFull ? (String(hr).padStart(2,'0') + ':00') : String(hr).padStart(2,'0'), x, h - 5);
+  }
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const xNow = padL + cw * (nowMin / 1440);
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xNow, padT); ctx.lineTo(xNow, padT + ch); ctx.stroke();
+  ctx.restore();
+  return xNow;
+}
+
+function plotSeries24(ctx, padL, padT, cw, ch, xNow, arr, liveVal, minV, maxV, rgb, style, barSlotIdx=0, barSlotTotal=1){
+  const span = Math.max(1e-6, maxV - minV);
+  const toY = v => padT + ch * (1 - Math.max(0, Math.min(1, (v - minV) / span)));
+
+  if (style === 'bar') {
+    const hrW = cw / 24;
+    const slotW = Math.max(1.2, (hrW - 2) / Math.max(1, barSlotTotal));
+    const bw = slotW;
+    const baseY = toY(Math.max(minV, Math.min(maxV, 0)));
+    for (let hr = 0; hr < 24; hr++) {
+      let sum = 0, cnt = 0;
+      for (let m = 0; m < 12; m++) {
+        const v = arr[hr * 12 + m];
+        if (v !== null && v !== undefined) { sum += v; cnt++; }
+      }
+      if (!cnt) continue;
+      const avg = sum / cnt;
+      const y = toY(avg);
+      const x = padL + hr * hrW + 1.5 + barSlotIdx * bw;
+      ctx.fillStyle = rgb.replace('rgb','rgba').replace(')',',0.85)');
+      const topY = Math.min(y, baseY), bh = Math.max(1.5, Math.abs(baseY - y));
+      ctx.fillRect(x, topY, Math.max(1.5, bw - 1), bh);
+    }
+    return;
+  }
+
+  const segs = []; let cur = []; let lastSlot = -99;
+  for (let s = 0; s < DAY24_SLOTS; s++) {
+    const v = arr[s];
+    if (v === null || v === undefined) continue;
+    const x = padL + cw * ((s * 5 + 2.5) / 1440);
+    const y = toY(v);
+    if (cur.length && (s - lastSlot) > 3) { segs.push(cur); cur = []; }
+    cur.push([x, y]); lastSlot = s;
+  }
+  if (ST.src !== 'OFFLINE' && liveVal !== null && liveVal !== undefined) {
+    const yNow = toY(liveVal);
+    if (!cur.length || Math.abs(xNow - cur[cur.length - 1][0]) > 1.2) cur.push([xNow, yNow]);
+    else cur[cur.length - 1] = [xNow, yNow];
+  }
+  if (cur.length) segs.push(cur);
+
+  const fillAlpha = (style === 'area') ? 0.16 : 0;
+  segs.forEach(pts => {
+    if (pts.length === 1) {
+      ctx.fillStyle = rgb; ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 3.2, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    pts.forEach(([x, y], idx) => idx ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.strokeStyle = rgb; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+    if (fillAlpha > 0) {
+      ctx.lineTo(pts[pts.length - 1][0], padT + ch);
+      ctx.lineTo(pts[0][0], padT + ch);
+      ctx.closePath();
+      ctx.fillStyle = rgb.replace('rgb','rgba').replace(')',`,${fillAlpha})`);
+      ctx.fill();
+    }
+    const last = pts[pts.length - 1];
+    ctx.fillStyle = rgb; ctx.beginPath(); ctx.arc(last[0], last[1], 2.8, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+function plotSigned24(ctx, padL, padT, cw, ch, xNow, arr, liveVal, maxAbs, posRgb, negRgb, style){
+  const midY = padT + ch / 2;
+  const toY = v => midY - (Math.max(-maxAbs, Math.min(maxAbs, v)) / maxAbs) * (ch / 2);
+
+  // Highlight zero line
+  ctx.strokeStyle = 'rgba(226,232,240,0.28)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + cw, midY); ctx.stroke();
+
+  if (style === 'bar') {
+    const hrW = cw / 24;
+    for (let hr = 0; hr < 24; hr++) {
+      let sum = 0, cnt = 0;
+      for (let m = 0; m < 12; m++) { const v = arr[hr * 12 + m]; if (v !== null && v !== undefined) { sum += v; cnt++; } }
+      if (!cnt) continue;
+      const avg = sum / cnt;
+      const y = toY(avg);
+      ctx.fillStyle = (avg >= 0 ? posRgb : negRgb).replace('rgb','rgba').replace(')',',0.82)');
+      ctx.fillRect(padL + hr * hrW + 2, Math.min(y, midY), Math.max(2, hrW - 4), Math.max(1.5, Math.abs(midY - y)));
+    }
+    return;
+  }
+
+  const pts = [];
+  for (let s = 0; s < DAY24_SLOTS; s++) {
+    const v = arr[s]; if (v === null || v === undefined) continue;
+    pts.push([padL + cw * ((s * 5 + 2.5) / 1440), toY(v), v, s]);
+  }
+  if (ST.src !== 'OFFLINE' && liveVal !== null && liveVal !== undefined) {
+    const yNow = toY(liveVal);
+    if (!pts.length || Math.abs(xNow - pts[pts.length - 1][0]) > 1.2) pts.push([xNow, yNow, liveVal, 999]);
+    else pts[pts.length - 1] = [xNow, yNow, liveVal, 999];
+  }
+  if (!pts.length) return;
+  if (pts.length === 1) {
+    ctx.fillStyle = pts[0][2] >= 0 ? posRgb : negRgb;
+    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 3.2, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  // Draw segment by segment so positive is green and negative is amber/red
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0, v0, s0] = pts[i - 1], [x1, y1, v1, s1] = pts[i];
+    if (s1 !== 999 && (s1 - s0) > 3) continue;
+    const col = ((v0 + v1) >= 0) ? posRgb : negRgb;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke();
+    if (style === 'area') {
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, midY); ctx.lineTo(x0, midY); ctx.closePath();
+      ctx.fillStyle = col.replace('rgb','rgba').replace(')',',0.18)'); ctx.fill();
+    }
+  }
+  const lp = pts[pts.length - 1];
+  ctx.fillStyle = lp[2] >= 0 ? posRgb : negRgb;
+  ctx.beginPath(); ctx.arc(lp[0], lp[1], 3, 0, Math.PI * 2); ctx.fill();
+}
+
+function draw7DayBars(ctx, w, h, keyA, keyB, colA, colB, unit, minFloor){
+  const days = ST.histDays;
+  if (!days || !days.length) {
+    ctx.fillStyle = '#64748b'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(T('لا توجد بيانات 7 أيام بعد','No 7-day history yet'), w/2, h/2);
+    return;
+  }
+  const padL = unit === 'W' ? 40 : 34, padR = 10, padT = 10, padB = 22;
+  const cw = w - padL - padR, ch = h - padT - padB;
+  const peak = Math.max(0, ...days.map(d => Math.max(d[keyA]||0, d[keyB]||0)));
+  const maxV = unit === 'W' ? niceDynamicMax(peak, minFloor) : Math.max(minFloor, peak * 1.15);
+
+  ctx.strokeStyle = 'rgba(148,163,184,0.13)'; ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ch * i / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
+    const v = maxV * (1 - i / 4);
+    const lbl = unit === 'W' ? (i===0 ? Math.round(v)+'W' : String(Math.round(v))) : v.toFixed(1);
+    ctx.fillText(lbl, padL - 4, y + 3);
+  }
+  const gw = cw / days.length, bw = Math.max(7, Math.min(22, gw * 0.32));
+  days.forEach((d, i) => {
+    const cx = padL + gw * i + gw / 2;
+    const hA = ch * Math.min(1, (d[keyA]||0) / maxV);
+    const hB = ch * Math.min(1, (d[keyB]||0) / maxV);
+    ctx.fillStyle = colA; ctx.fillRect(cx - bw - 2, padT + ch - hA, bw, hA);
+    ctx.fillStyle = colB; ctx.fillRect(cx + 2,      padT + ch - hB, bw, hB);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(String(d.dt||'').slice(-5), cx, h - 5);
+  });
+}
+
+function drawCustomChartSlot(slotIdx){
+  const chCfg = (CFG.charts && CFG.charts[slotIdx]) ? CFG.charts[slotIdx] : DEFAULT_CFG.charts[slotIdx];
+  const tEl = document.getElementById('chTitle' + slotIdx);
+  const lEl = document.getElementById('chLeg' + slotIdx);
+  if (tEl) tEl.textContent = (chCfg.title && chCfg.title.trim()) ? chCfg.title.trim() : getDefaultChartTitle(chCfg.mode);
+  if (lEl) {
+    lEl.innerHTML = getChartLegendItems(chCfg).map(([txt, col]) => `<span class="pill" style="color:${col}">${txt}</span>`).join('');
+  }
+
+  const cv = setupCv('chart' + slotIdx); if (!cv) return;
+  const {ctx, w, h} = cv; ctx.clearRect(0, 0, w, h);
+  if (!ST.day24) ST.day24 = loadDay24();
+  const d24 = ST.day24, st = chCfg.style || 'area';
+
+  if (chCfg.mode === 'days7_bar') {
+    draw7DayBars(ctx, w, h, 'pv', 'ld', '#fbbf24', '#38bdf8', 'kWh', 0.5);
+    return;
+  }
+  if (chCfg.mode === 'days7_peak') {
+    draw7DayBars(ctx, w, h, 'pk_pv', 'pk_ld', '#fbbf24', '#c084fc', 'W', 200);
+    return;
+  }
+
+  // All 24-hour modes below
+  const padT = 10, padB = 22;
+
+  if (chCfg.mode === 'pv_load_bp_24h' || chCfg.mode === 'pv_load_24h') {
+    const withBp = (chCfg.mode === 'pv_load_bp_24h');
+    const padL = 40, padR = withBp ? 28 : 10, cw = w - padL - padR, ch = h - padT - padB;
+    if (cw < 40 || ch < 30) return;
+    let peak = Math.max(ST.d.pvw || 0, ST.d.lw || 0);
+    for (let i = 0; i < DAY24_SLOTS; i++) {
+      if (d24.pv[i] !== null && d24.pv[i] > peak) peak = d24.pv[i];
+      if (d24.lw[i] !== null && d24.lw[i] > peak) peak = d24.lw[i];
+    }
+    const maxW = niceDynamicMax(peak, 40);
+    const lT = [maxW+'W', String(Math.round(maxW*0.75)), String(Math.round(maxW*0.5)), String(Math.round(maxW*0.25)), '0'];
+    const rT = withBp ? [{txt:'100%',col:'rgba(74,222,128,.8)'}, null, {txt:'50%',col:'rgba(74,222,128,.8)'}, null, {txt:'0%',col:'rgba(74,222,128,.8)'}] : null;
+    const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, rT);
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.pv, ST.d.pvw, 0, maxW, 'rgb(251,191,36)', st, 0, 2);
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.lw, ST.d.lw,  0, maxW, 'rgb(192,132,252)', st, 1, 2);
+    if (withBp) plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.bp, ST.d.bp, 0, 100, 'rgb(74,222,128)', 'line');
+    return;
+  }
+
+  if (chCfg.mode === 'batt_24h') {
+    const padL = 34, padR = 34, cw = w - padL - padR, ch = h - padT - padB;
+    if (cw < 40 || ch < 30) return;
+    let minBv = 999, maxBv = 0;
+    const curBv = (ST.d.bv && ST.d.bv > 5) ? ST.d.bv : null;
+    if (curBv) { minBv = Math.min(minBv, curBv); maxBv = Math.max(maxBv, curBv); }
+    for (let i = 0; i < DAY24_SLOTS; i++) {
+      if (d24.bv[i] !== null && d24.bv[i] > 5) { minBv = Math.min(minBv, d24.bv[i]); maxBv = Math.max(maxBv, d24.bv[i]); }
+    }
+    const is48 = (maxBv > 36);
+    const vLo = (minBv < 900) ? Math.floor(Math.min(minBv - 0.8, is48 ? 46 : 23)) : (is48 ? 44 : 22);
+    const vHi = (maxBv > 0)   ? Math.ceil(Math.max(maxBv + 0.8, is48 ? 56 : 29))  : (is48 ? 58 : 30);
+    const lT = ['100%','75%','50%','25%','0%'];
+    const rT = [
+      {txt:vHi+'V', col:'rgba(56,189,248,.85)'}, null,
+      {txt:((vHi+vLo)/2).toFixed(0)+'V', col:'rgba(56,189,248,.85)'}, null,
+      {txt:vLo+'V', col:'rgba(56,189,248,.85)'}
+    ];
+    const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, rT);
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.bp, ST.d.bp, 0, 100, 'rgb(74,222,128)', st, 0, 1);
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.bv, curBv, vLo, vHi, 'rgb(56,189,248)', 'line');
+    return;
+  }
+
+  if (chCfg.mode === 'batt_flow_24h' || chCfg.mode === 'surplus_24h') {
+    const isBattFlow = (chCfg.mode === 'batt_flow_24h');
+    const padL = 44, padR = 10, cw = w - padL - padR, ch = h - padT - padB;
+    if (cw < 40 || ch < 30) return;
+    const arr = new Array(DAY24_SLOTS).fill(null);
+    let maxAbs = 0;
+    for (let i = 0; i < DAY24_SLOTS; i++) {
+      const v = isBattFlow ? d24.bnw[i] : ((d24.pv[i] !== null || d24.lw[i] !== null) ? ((d24.pv[i]||0) - (d24.lw[i]||0)) : null);
+      if (v !== null) { arr[i] = v; maxAbs = Math.max(maxAbs, Math.abs(v)); }
+    }
+    const liveV = isBattFlow ? Math.round(ST.d.bnw || 0) : Math.round((ST.d.pvw||0) - (ST.d.lw||0));
+    maxAbs = niceDynamicMax(Math.max(maxAbs, Math.abs(liveV)), 60);
+    const lT = ['+'+maxAbs+'W', '+'+Math.round(maxAbs/2), '0', '-'+Math.round(maxAbs/2), '-'+maxAbs];
+    const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, null);
+    plotSigned24(ctx, padL, padT, cw, ch, xNow, arr, liveV, maxAbs, 'rgb(74,222,128)', isBattFlow ? 'rgb(251,191,36)' : 'rgb(248,113,113)', st);
+    return;
+  }
+
+  if (chCfg.mode === 'grid_24h') {
+    const padL = 38, padR = 10, cw = w - padL - padR, ch = h - padT - padB;
+    if (cw < 40 || ch < 30) return;
+    let peakV = Math.max(240, ST.d.gv || 0);
+    for (let i = 0; i < DAY24_SLOTS; i++) if (d24.gv[i] !== null && d24.gv[i] > peakV) peakV = d24.gv[i];
+    const maxV = niceDynamicMax(peakV, 240);
+    const lT = [maxV+'V', String(Math.round(maxV*0.75)), String(Math.round(maxV*0.5)), String(Math.round(maxV*0.25)), '0'];
+    const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, null);
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.gv, ST.d.gv, 0, maxV, 'rgb(34,197,94)', st, 0, 1);
+    return;
+  }
+
+  if (chCfg.mode === 'temp_24h') {
+    const padL = 34, padR = 10, cw = w - padL - padR, ch = h - padT - padB;
+    if (cw < 40 || ch < 30) return;
+    const liveIt = (ST.d.it !== undefined && ST.d.it > -50) ? ST.d.it : null;
+    let peakT = Math.max(50, liveIt || 0);
+    for (let i = 0; i < DAY24_SLOTS; i++) if (d24.it[i] !== null && d24.it[i] > peakT) peakT = d24.it[i];
+    const maxT = niceDynamicMax(peakT, 60);
+    const lT = [maxT+'°', String(Math.round(maxT*0.75)), String(Math.round(maxT*0.5)), String(Math.round(maxT*0.25)), '0°'];
+    const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, null);
+    // Subtle 55C thermal threshold reference line
+    if (maxT >= 60) {
+      const yWarn = padT + ch * (1 - 55 / maxT);
+      ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(239,68,68,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, yWarn); ctx.lineTo(padL + cw, yWarn); ctx.stroke(); ctx.restore();
+    }
+    plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.it, liveIt, 0, maxT, 'rgb(249,115,22)', st, 0, 1);
+    return;
+  }
+
+  // custom_24h: user picks any combination of PV, Load, Batt%, Grid V, Batt V, Inv Temp
+  const sel = (chCfg.series && chCfg.series.length) ? chCfg.series : ['pv', 'lw'];
+  const hasW = sel.includes('pv') || sel.includes('lw');
+  const secKeys = sel.filter(k => k !== 'pv' && k !== 'lw');
+  const padL = 40, padR = (hasW && secKeys.length) ? 30 : 10, cw = w - padL - padR, ch = h - padT - padB;
+  if (cw < 40 || ch < 30) return;
+
+  let peakW = 0;
+  if (hasW) {
+    if (sel.includes('pv')) { peakW = Math.max(peakW, ST.d.pvw || 0); d24.pv.forEach(v => { if (v !== null && v > peakW) peakW = v; }); }
+    if (sel.includes('lw')) { peakW = Math.max(peakW, ST.d.lw  || 0); d24.lw.forEach(v => { if (v !== null && v > peakW) peakW = v; }); }
+  }
+  const maxW = niceDynamicMax(peakW, 40);
+
+  // Determine left/right axis ticks cleanly
+  let lT, rT = null;
+  if (hasW) {
+    lT = [maxW+'W', String(Math.round(maxW*0.75)), String(Math.round(maxW*0.5)), String(Math.round(maxW*0.25)), '0'];
+    if (secKeys.length === 1) {
+      const k = secKeys[0];
+      if (k === 'bp') rT = [{txt:'100%',col:'#4ade80'},null,{txt:'50%',col:'#4ade80'},null,{txt:'0%',col:'#4ade80'}];
+      else if (k === 'gv') rT = [{txt:'260V',col:'#22c55e'},null,{txt:'130V',col:'#22c55e'},null,{txt:'0V',col:'#22c55e'}];
+      else if (k === 'it') rT = [{txt:'80°',col:'#fb923c'},null,{txt:'40°',col:'#fb923c'},null,{txt:'0°',col:'#fb923c'}];
+      else if (k === 'bv') rT = [{txt:'30V',col:'#38bdf8'},null,{txt:'26V',col:'#38bdf8'},null,{txt:'22V',col:'#38bdf8'}];
+    } else if (secKeys.length > 1) {
+      rT = [{txt:'MAX',col:'#94a3b8'},null,{txt:'50%',col:'#94a3b8'},null,{txt:'0',col:'#94a3b8'}];
+    }
+  } else {
+    const k0 = secKeys[0];
+    if (k0 === 'bp') lT = ['100%','75%','50%','25%','0%'];
+    else if (k0 === 'gv') lT = ['260V','195','130','65','0'];
+    else if (k0 === 'it') lT = ['80°','60°','40°','20°','0°'];
+    else lT = ['30V','28','26','24','22'];
+  }
+  const xNow = draw24hGrid(ctx, padL, padT, cw, ch, h, lT, rT);
+
+  const barCount = sel.length;
+  sel.forEach((k, idx) => {
+    const meta = CUSTOM_SERIES.find(x => x[0] === k); if (!meta) return;
+    const rgb = meta[3];
+    if (k === 'pv')      plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.pv, ST.d.pvw, 0, maxW, rgb, st, idx, barCount);
+    else if (k === 'lw') plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.lw, ST.d.lw,  0, maxW, rgb, st, idx, barCount);
+    else if (k === 'bp') plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.bp, ST.d.bp,  0, 100,  rgb, hasW ? 'line' : st, idx, barCount);
+    else if (k === 'gv') plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.gv, ST.d.gv,  0, 260,  rgb, hasW ? 'line' : st, idx, barCount);
+    else if (k === 'it') plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.it, (ST.d.it>-50?ST.d.it:null), 0, 80, rgb, hasW ? 'line' : st, idx, barCount);
+    else if (k === 'bv') plotSeries24(ctx, padL, padT, cw, ch, xNow, d24.bv, (ST.d.bv>5?ST.d.bv:null), 22, 30, rgb, hasW ? 'line' : st, idx, barCount);
+  });
+}
+
+function drawAllCharts(){
+  try { drawCustomChartSlot(0); } catch(e){}
+  try { drawCustomChartSlot(1); } catch(e){}
+}
+
+function renderActiveSlide(forceCharts=false){
+  if (document.getElementById('nightOverlay').classList.contains('show')) {
+    updateNightClockUI();
+    return;
+  }
+  updateMicroBar();
+  const s = ST.curSlideId;
+  if (s === 'flow') renderFlowSlide();
+  else if (s === 'batt') renderBattSlide();
+  else if (s === 'wall') renderWallView();
+  else if (s === 'wx')   renderWxSlide();
+  else if (s === 'anl') {
+    const now = Date.now();
+    if (forceCharts || (now - ST.lastChartDrawMs) >= 5000) {
+      ST.lastChartDrawMs = now;
+      drawAllCharts();
+    }
+  }
+}
+function renderAll(){ renderActiveSlide(true); }
+
+// ==================== SETTINGS MODAL ====================
+function buildWallSlotEditors(){
+  const box = document.getElementById('wallSlotsEd'); if (!box) return;
+  box.innerHTML = CFG.wallTiles.map((cur, idx) => {
+    const opts = WALL_METRICS.map(([k,ar,en]) => `<option value="${k}"${cur===k?' selected':''}>${CFG.lang==='en'?en:ar}</option>`).join('');
+    return `<div class="slot-row"><span class="pill ac" style="justify-content:center">${T('خانة','Tile')} ${idx+1}</span><select id="ws_${idx}">${opts}</select></div>`;
+  }).join('');
+}
+
+function buildChartEditors(){
+  const box = document.getElementById('chartsEd'); if (!box) return;
+  const isEn = (CFG.lang === 'en');
+  box.innerHTML = [0, 1].map(idx => {
+    const c = (CFG.charts && CFG.charts[idx]) ? CFG.charts[idx] : DEFAULT_CFG.charts[idx];
+    const modeOpts = CHART_MODES.map(([k,ar,en]) => `<option value="${k}"${c.mode===k?' selected':''}>${isEn?en:ar}</option>`).join('');
+    const styleOpts = CHART_STYLES.map(([k,ar,en]) => `<option value="${k}"${(c.style||'area')===k?' selected':''}>${isEn?en:ar}</option>`).join('');
+    const is7d = (c.mode === 'days7_bar' || c.mode === 'days7_peak');
+    const isCust = (c.mode === 'custom_24h');
+    const serHtml = CUSTOM_SERIES.map(([k,ar,en]) => {
+      const ck = (c.series || []).includes(k) ? ' checked' : '';
+      return `<label class="chk"><input type="checkbox" id="ch_${idx}_s_${k}"${ck}><span>${isEn?en:ar}</span></label>`;
+    }).join('');
+    const sideLbl = idx === 0
+      ? T('📈 الطرف الأول (يمين / أعلى)','📈 Chart 1 (Right / Top)')
+      : T('📊 الطرف الثاني (يسار / أسفل)','📊 Chart 2 (Left / Bottom)');
+    return `<div class="ch-ed-card">
+      <div class="ch-ed-hdr"><span>${sideLbl}</span></div>
+      <div class="g2">
+        <div class="fld" style="margin-bottom:4px">
+          <label>${T('نوع المخطط','Chart Type')}</label>
+          <select id="ch_${idx}_mode" onchange="onChartModeChg(${idx})">${modeOpts}</select>
+        </div>
+        <div class="fld" id="ch_${idx}_stWrap" style="margin-bottom:4px;${is7d?'opacity:.4;pointer-events:none':''}">
+          <label>${T('نمط الرسم (24 ساعة)','24h Draw Style')}</label>
+          <select id="ch_${idx}_style">${styleOpts}</select>
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:2px">
+        <label>${T('عنوان مخصّص (اختياري — اتركه فارغاً للتلقائي)','Custom Title (optional)')}</label>
+        <input type="text" id="ch_${idx}_title" maxlength="32" value="${(c.title||'').replace(/"/g,'&quot;')}" placeholder="${T('تلقائي حسب النوع','Auto by type')}">
+      </div>
+      <div class="ch-ser-grid" id="ch_${idx}_serWrap" style="${isCust?'':'display:none'}">${serHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function onChartModeChg(idx){
+  const m = document.getElementById(`ch_${idx}_mode`).value;
+  const is7d = (m === 'days7_bar' || m === 'days7_peak');
+  const stW = document.getElementById(`ch_${idx}_stWrap`);
+  if (stW) { stW.style.opacity = is7d ? '.4' : '1'; stW.style.pointerEvents = is7d ? 'none' : 'auto'; }
+  const serW = document.getElementById(`ch_${idx}_serWrap`);
+  if (serW) serW.style.display = (m === 'custom_24h') ? '' : 'none';
+}
+
+function captureChartEditors(){
+  return [0, 1].map(idx => {
+    const modeEl = document.getElementById(`ch_${idx}_mode`);
+    if (!modeEl) return CFG.charts[idx];
+    const mode  = modeEl.value;
+    const stEl  = document.getElementById(`ch_${idx}_style`);
+    const ttEl  = document.getElementById(`ch_${idx}_title`);
+    const style = stEl ? stEl.value : 'area';
+    const title = ttEl ? ttEl.value.trim() : '';
+    const series = CUSTOM_SERIES.map(x => x[0]).filter(k => {
+      const cb = document.getElementById(`ch_${idx}_s_${k}`);
+      return !!(cb && cb.checked);
+    });
+    return { mode, style, title, series: series.length ? series : ['pv', 'lw'] };
+  });
+}
+
+function swapChartsCfg(){
+  const cur = captureChartEditors();
+  CFG.charts = [cur[1], cur[0]];
+  buildChartEditors();
+  toast(T('⇄ تم تبديل الطرفين — اضغط حفظ للتطبيق','⇄ Swapped — tap Save to apply'));
+}
+function openSettings(){
+  document.getElementById('hudDock').classList.remove('show');
+  document.getElementById('sAutoFlip').checked = !!CFG.autoFlip;
+  document.getElementById('sFlipSec').value = CFG.flipSec;
+  document.getElementById('enFlow').checked = !!CFG.slides.flow;
+  document.getElementById('enBatt').checked = !!CFG.slides.batt;
+  document.getElementById('enWall').checked = !!CFG.slides.wall;
+  document.getElementById('enAnl').checked  = !!CFG.slides.anl;
+  document.getElementById('enWx').checked   = !!CFG.slides.wx;
+  document.getElementById('sWallCols').value = String(CFG.wallCols);
+  document.getElementById('sMasterIp').value = CFG.masterIp;
+  document.getElementById('sC6Ip').value     = CFG.c6Ip;
+  document.getElementById('sNodeId').value   = CFG.nodeId;
+  document.getElementById('sPollSec').value  = CFG.pollSec;
+  document.getElementById('sAutoReg').checked = !!CFG.autoReg;
+  document.getElementById('sDemo').checked    = !!CFG.demo;
+  if (window.S2MNative && S2MNative.getAutoBoot) try { document.getElementById('sAutoBoot').checked = !!S2MNative.getAutoBoot(); } catch(e){}
+  document.getElementById('sTheme').value  = CFG.theme;
+  document.getElementById('sBright').value = CFG.brightness;
+  document.getElementById('sBrLbl').textContent = CFG.brightness + '%';
+  document.getElementById('sPixelShift').checked = !!CFG.pixelShift;
+  document.getElementById('sNightAuto').checked  = !!CFG.nightAuto;
+  document.getElementById('sNightStart').value   = CFG.nightStart;
+  document.getElementById('sNightEnd').value     = CFG.nightEnd;
+  document.getElementById('sAlEn').checked    = !!CFG.alEn;
+  document.getElementById('sAlTts').checked   = !!CFG.alTts;
+  document.getElementById('sAlGrid').checked  = !!CFG.alGrid;
+  document.getElementById('sAlQuiet').checked = !!CFG.alQuiet;
+  document.getElementById('sAlBatt').value    = CFG.alBatt;
+  document.getElementById('sAlLoad').value    = CFG.alLoad;
+  document.getElementById('sAlGridHi').value  = CFG.alGridHi;
+  document.getElementById('sAlGridLo').value  = CFG.alGridLo;
+  document.getElementById('sAlAmpHi').value   = CFG.alAmpHi;
+  buildWallSlotEditors();
+  buildChartEditors();
+  document.getElementById('setModal').classList.add('show');
+}
+function closeSettings(){ document.getElementById('setModal').classList.remove('show'); }
+
+function saveSettings(){
+  CFG.autoFlip = document.getElementById('sAutoFlip').checked;
+  CFG.flipSec  = Math.max(4, Math.min(120, parseInt(document.getElementById('sFlipSec').value,10)||12));
+  CFG.slides   = {
+    flow: document.getElementById('enFlow').checked,
+    batt: document.getElementById('enBatt').checked,
+    wall: document.getElementById('enWall').checked,
+    anl:  document.getElementById('enAnl').checked,
+    wx:   document.getElementById('enWx').checked
+  };
+  if (!Object.values(CFG.slides).some(Boolean)) CFG.slides.flow = true;
+  CFG.wallCols   = parseInt(document.getElementById('sWallCols').value,10) === 4 ? 4 : 6;
+  for (let i=0;i<6;i++){ const s=document.getElementById('ws_'+i); if (s) CFG.wallTiles[i]=s.value; }
+  CFG.charts = captureChartEditors();
+  CFG.masterIp   = document.getElementById('sMasterIp').value.trim();
+  CFG.c6Ip       = document.getElementById('sC6Ip').value.trim();
+  CFG.nodeId     = document.getElementById('sNodeId').value.trim() || 'S2M-A50-Wall';
+  CFG.pollSec    = Math.max(1, Math.min(10, parseInt(document.getElementById('sPollSec').value,10)||2));
+  CFG.autoReg    = document.getElementById('sAutoReg').checked;
+  CFG.demo       = document.getElementById('sDemo').checked;
+  CFG.theme      = document.getElementById('sTheme').value;
+  CFG.brightness = parseInt(document.getElementById('sBright').value,10)||100;
+  CFG.pixelShift = document.getElementById('sPixelShift').checked;
+  CFG.nightAuto  = document.getElementById('sNightAuto').checked;
+  CFG.nightStart = Math.max(0, Math.min(23, parseInt(document.getElementById('sNightStart').value,10)||23));
+  CFG.nightEnd   = Math.max(0, Math.min(23, parseInt(document.getElementById('sNightEnd').value,10)||7));
+  CFG.alEn       = document.getElementById('sAlEn').checked;
+  CFG.alTts      = document.getElementById('sAlTts').checked;
+  CFG.alGrid     = document.getElementById('sAlGrid').checked;
+  CFG.alQuiet    = document.getElementById('sAlQuiet').checked;
+  CFG.alBatt     = Math.max(5, Math.min(80, parseInt(document.getElementById('sAlBatt').value,10)||25));
+  CFG.alLoad     = Math.max(500, Math.min(10000, parseInt(document.getElementById('sAlLoad').value,10)||3200));
+  CFG.alGridHi   = Math.max(210, Math.min(270, parseInt(document.getElementById('sAlGridHi').value,10)||230));
+  CFG.alGridLo   = Math.max(110, Math.min(210, parseInt(document.getElementById('sAlGridLo').value,10)||185));
+  CFG.alAmpHi    = Math.max(1, Math.min(60, parseFloat(document.getElementById('sAlAmpHi').value)||16));
+  if (window.S2MNative && S2MNative.setAutoBoot) try { S2MNative.setAutoBoot(!!document.getElementById('sAutoBoot').checked); } catch(e){}
+
+  persistCfg(); applyTheme(); applyBrightness(CFG.brightness); updateHudButtons();
+  goToSlide(ST.curSlideId); restartPollers(); renderAll(); closeSettings();
+  toast(T('✅ تم الحفظ والتطبيق','✅ Saved & Applied'));
+}
+function resetSettings(){
+  if (!confirm(T('استعادة الافتراضي؟','Reset defaults?'))) return;
+  CFG = {...DEFAULT_CFG, slides:{...DEFAULT_CFG.slides}, wallTiles:[...DEFAULT_CFG.wallTiles], charts:DEFAULT_CFG.charts.map(c=>({...c,series:[...c.series]}))};
+  persistCfg(); applyTheme(); applyBrightness(CFG.brightness); applyLang(); updateHudButtons(); goToSlide('flow'); restartPollers(); closeSettings();
+  toast(T('♻️ تمت الاستعادة','♻️ Restored'));
+}
+
+// ==================== TIMERS & BOOTSTRAP ====================
+let pollTm = null;
+function restartPollers(){
+  clearInterval(pollTm);
+  pollLive();
+  pollTm = setInterval(pollLive, Math.max(1, CFG.pollSec)*1000);
+  registerDeskNode();
+  pollHistories();
+}
+
+ST.day24 = loadDay24();
+window.addEventListener('pagehide', () => saveDay24(true));
+initNativeHooks();
+applyTheme();
+applyBrightness(CFG.brightness);
+applyLang();
+updateHudButtons();
+goToSlide(getEnabledSlides()[0]);
+restartPollers();
+document.addEventListener('pointerdown', ensureAudio, {once:true});
+
+// Lightweight 1000ms loop: fast zero-locale clock + GPU scaleX progress bar + night schedule
+setInterval(() => {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('mClock').textContent = (window.innerWidth <= 520) ? (hh + ':' + mm) : (hh + ':' + mm + ':' + ss);
+  const nightOpen = document.getElementById('nightOverlay').classList.contains('show');
+  const setOpen   = document.getElementById('setModal').classList.contains('show');
+  if (nightOpen) { updateNightClockUI(); return; }
+  if (CFG.nightAuto && inNightHours() && Date.now() > ST.nightManualOffUntil && !setOpen) { enterNightMode(); return; }
+
+  const list = getEnabledSlides();
+  const pr = document.getElementById('progRing');
+  const pa = document.getElementById('progArc');
+  const CIRC = 43.98;
+  if (!CFG.autoFlip || list.length <= 1 || setOpen) {
+    if (pr) pr.style.display = 'none';
+    if (pa) { pa.style.transition = 'none'; pa.style.strokeDashoffset = String(CIRC); }
+    ST.slideStartedMs = Date.now();
+    return;
+  }
+  if (pr) pr.style.display = 'block';
+  const dur = Math.max(4, CFG.flipSec) * 1000;
+  const elapsed = Date.now() - ST.slideStartedMs;
+  if (elapsed >= dur) {
+    const idx = Math.max(0, list.indexOf(ST.curSlideId));
+    if (pa) { pa.style.transition = 'none'; pa.style.strokeDashoffset = String(CIRC); }
+    goToSlide(list[(idx + 1) % list.length]);
+  } else if (pa) {
+    const frac = Math.min(1, (elapsed + 1000) / dur);
+    pa.style.transition = 'stroke-dashoffset 1s linear';
+    pa.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
+  }
+}, 1000);
+
+setInterval(registerDeskNode, 8000);
+setInterval(pollHistories, 30000);
+setInterval(moveNightClock, 45000);
+setInterval(runPixelShift, 120000);
+window.addEventListener('resize', () => { updateMicroBar(); if (ST.curSlideId === 'anl') setTimeout(drawAllCharts, 60); });
+</script>
+
+<!-- ===== SolarCore EMS V11 A50 Overlays (History Archive, Smooth Bezier Lab, Alarms, Interactive Flow, Bill-Saver Live Control) ===== -->
+<div class="v11-ov" id="v11HistOv" onclick="if(event.target===this)v11CloseAll()">
+  <div class="v11-box">
+    <div class="v11-hdr">
+      <h2>📊 السجل التاريخي والمنحنيات الناعمة (SolarCore V11)</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="v11-tab act" id="v11SubC" onclick="v11HistSub('chart')">📈 منحنى 24س</button>
+        <button class="v11-tab" id="v11SubA" onclick="v11HistSub('arch')">🗓️ يوم/شهر/سنة/إجمالي</button>
+        <button class="v11-x" onclick="v11CloseAll()">✕</button>
+      </div>
+    </div>
+
+    <div id="v11PaneChart">
+      <div class="v11-tabs">
+        <button class="v11-tab act" id="v11DTod" onclick="v11Load24('today')">اليوم</button>
+        <button class="v11-tab" id="v11DYst" onclick="v11Load24('yesterday')">الأمس</button>
+        <button class="v11-tab act" onclick="v11SetZoom(288,this)">24h</button>
+        <button class="v11-tab" onclick="v11SetZoom(144,this)">12h</button>
+        <button class="v11-tab" onclick="v11SetZoom(72,this)">6h</button>
+        <button class="v11-tab" onclick="v11SetZoom(36,this)">3h</button>
+      </div>
+      <div class="v11-cwrap" id="v11CWrap"><canvas id="v11C24"></canvas><div class="v11-tip" id="v11Tip"></div></div>
+      <div id="v11PanRow" style="display:none;align-items:center;gap:8px;margin-top:7px;font-size:.75rem;color:#94a3b8">
+        <span>التمرير:</span><input type="range" id="v11Pan" min="0" max="252" value="0" style="flex:1;accent-color:#38bdf8" oninput="v11OnPan(this.value)"><span id="v11PanLbl" style="direction:ltr">00:00</span>
+      </div>
+      <div class="v11-leg">
+        <span class="v11-lgi" onclick="v11TogS('pv',this)"><i class="v11-lgd" style="background:#f59e0b"></i>PV</span>
+        <span class="v11-lgi" onclick="v11TogS('lw',this)"><i class="v11-lgd" style="background:#38bdf8"></i>Load</span>
+        <span class="v11-lgi" onclick="v11TogS('bt',this)"><i class="v11-lgd" style="background:#22c55e"></i>Battery (±W)</span>
+        <span class="v11-lgi" onclick="v11TogS('gr',this)"><i class="v11-lgd" style="background:#a78bfa"></i>Grid (+)</span>
+        <span class="v11-lgi" onclick="v11TogS('fg',this)"><i class="v11-lgd" style="background:#10b981"></i>Feed-to-Grid (-)</span>
+      </div>
+    </div>
+
+    <div id="v11PaneArch" style="display:none">
+      <div class="v11-tabs">
+        <button class="v11-tab act" onclick="v11SetPer('day',this)">يوم (Day)</button>
+        <button class="v11-tab" onclick="v11SetPer('month',this)">شهر (Month)</button>
+        <button class="v11-tab" onclick="v11SetPer('year',this)">سنة (Year)</button>
+        <button class="v11-tab" onclick="v11SetPer('total',this)">إجمالي (Total)</button>
+        <button class="v11-tab" style="margin-inline-start:auto" onclick="v11ExportHistCsv()">⬇️ تصدير CSV</button>
+      </div>
+      <div class="v11-kpis">
+        <div class="v11-kpi"><span>☀️ التوليد</span><b style="color:#fbbf24" id="v11KPv">0.00 kWh</b></div>
+        <div class="v11-kpi"><span>🏠 الاستهلاك</span><b style="color:#38bdf8" id="v11KLd">0.00 kWh</b></div>
+        <div class="v11-kpi"><span>🔌 الشبكة</span><b style="color:#a78bfa" id="v11KGr">0.00 kWh</b></div>
+        <div class="v11-kpi"><span>📤 Feed-to-Grid</span><b style="color:#34d399" id="v11KFg">0.00 kWh</b></div>
+        <div class="v11-kpi"><span>🔋 الشحن</span><b style="color:#22c55e" id="v11KCh">0.00 kWh</b></div>
+      </div>
+      <div class="v11-rows" id="v11HistRows"></div>
+    </div>
+  </div>
+</div>
+
+<div class="v11-ov" id="v11AlmOv" onclick="if(event.target===this)v11CloseAll()">
+  <div class="v11-box" style="max-width:560px">
+    <div class="v11-hdr"><h2>🔔 التنبيهات اليومية والأعطال</h2><button class="v11-x" onclick="v11CloseAll()">✕</button></div>
+    <div class="v11-tabs">
+      <button class="v11-tab act" onclick="v11AlmF('all',this)">الكل</button>
+      <button class="v11-tab" onclick="v11AlmF('un',this)">غير معالجة</button>
+      <button class="v11-tab" onclick="v11AlmF('pr',this)">معالجة</button>
+      <button class="v11-tab" style="margin-inline-start:auto" onclick="v11AckAlm(0,true)">✓ تمييز الكل</button>
+    </div>
+    <div class="v11-rows" id="v11AlmRows"></div>
+    <div class="v11-acts">
+      <button class="v11-btn" onclick="v11ExpAlm('csv')">⬇️ CSV</button>
+      <button class="v11-btn" onclick="v11ExpAlm('json')">⬇️ JSON</button>
+      <button class="v11-btn" onclick="v11ExpAlm('txt')">⬇️ TXT</button>
+    </div>
+  </div>
+</div>
+
+<div class="v11-ov" id="v11FlowOv" onclick="if(event.target===this)v11CloseAll()">
+  <div class="v11-box" style="max-width:460px">
+    <div class="v11-hdr"><h2 id="v11FlT">التفاصيل</h2><button class="v11-x" onclick="v11CloseAll()">✕</button></div>
+    <div class="v11-rows" id="v11FlR"></div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b">
+      <div style="font-size:.78rem;color:#94a3b8;font-weight:800;margin-bottom:6px">🧠 تعديل مهلة Bill-Saver AI (تحديث مباشر للماستر)</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" id="v11BsDwell" min="15" max="120" value="60" style="width:90px;height:36px;background:#070d1a;color:#fff;border:1px solid #334155;border-radius:8px;padding:0 8px">
+        <span style="font-size:.78rem;color:#94a3b8">دقيقة (15–120)</span>
+        <button class="v11-btn ok" style="flex:1;height:36px" onclick="v11PushBsDwell()">💾 تطبيق على الماستر</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const V11={raw24:new Array(288).fill(null),vis:{pv:true,lw:true,bt:true,gr:true,fg:true},winSz:288,panIdx:0,cross:-1,hist:[],per:'day',alms:[],af:'all',lastRev:0,lastRseq:0,timeFmt:'hm',smooth:true,lastLive:null};
+  function mip(){return (window.CFG&&CFG.masterIp)||'192.168.10.155';}
+  function fmtHM(hrs){const tot=Math.max(0,Math.round((hrs||0)*60)),h=Math.floor(tot/60),m=tot%60;return (V11.timeFmt==='dec')?((hrs||0).toFixed(1)+'h'):(h+'س '+m+'د');}
+  function s2hm(s){const m=s*5;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+
+  // Inject V11 quick buttons into top bar once DOM is ready
+  function injectTopPills(){
+    const tb=document.querySelector('.topbar-r')||document.querySelector('.top-r')||document.querySelector('.topbar');
+    if(!tb||document.getElementById('v11TopBar')) return;
+    const g=document.createElement('span'); g.id='v11TopBar'; g.className='v11-bar';
+    g.innerHTML='<button class="v11-pill" onclick="v11OpenHist()">📊 السجل</button><button class="v11-pill" id="v11AlmPill" onclick="v11OpenAlms()">🔔 <span id="v11AlmCnt">0</span></button>';
+    tb.insertBefore(g, tb.firstChild);
+    // Attach click listeners on Energy Flow cards for live details
+    const map={fnPv:'pv',fnGrid:'grid',fnLoad:'load',fnBatt:'batt',fnInv:'inv'};
+    Object.keys(map).forEach(id=>{
+      const el=document.getElementById(id); if(el){el.style.cursor='pointer'; el.addEventListener('click',()=>v11OpenFlow(map[id]));}
+    });
+  }
+  setTimeout(injectTopPills, 600);
+
+  window.v11CloseAll=function(){['v11HistOv','v11AlmOv','v11FlowOv'].forEach(i=>document.getElementById(i).classList.remove('show'));};
+  const _origBack=window.handleNativeBack;
+  window.handleNativeBack=function(){
+    if(['v11HistOv','v11AlmOv','v11FlowOv'].some(i=>document.getElementById(i).classList.contains('show'))){v11CloseAll();return true;}
+    return _origBack?_origBack():false;
+  };
+
+  // History & Smooth Bezier Chart
+  window.v11OpenHist=function(){document.getElementById('v11HistOv').classList.add('show');v11Load24('today');v11LoadHist();};
+  window.v11HistSub=function(k){
+    document.getElementById('v11PaneChart').style.display=(k==='chart')?'block':'none';
+    document.getElementById('v11PaneArch').style.display=(k==='arch')?'block':'none';
+    document.getElementById('v11SubC').classList.toggle('act',k==='chart');
+    document.getElementById('v11SubA').classList.toggle('act',k==='arch');
+    if(k==='chart') setTimeout(v11Draw24,60);
+  };
+  window.v11TogS=function(k,el){V11.vis[k]=!V11.vis[k];el.classList.toggle('off',!V11.vis[k]);v11Draw24();};
+  window.v11SetZoom=function(sz,btn){
+    V11.winSz=sz;
+    btn.parentNode.querySelectorAll('.v11-tab').forEach(b=>{if(['24h','12h','6h','3h'].includes(b.textContent))b.classList.remove('act');});
+    btn.classList.add('act');
+    const pr=document.getElementById('v11PanRow'),ps=document.getElementById('v11Pan');
+    if(sz>=288){V11.panIdx=0;pr.style.display='none';}
+    else{const mx=288-sz;ps.max=mx;const ns=Math.min(287,Math.floor((new Date().getHours()*60+new Date().getMinutes())/5));V11.panIdx=Math.max(0,Math.min(mx,ns-Math.floor(sz/2)));ps.value=V11.panIdx;pr.style.display='flex';document.getElementById('v11PanLbl').textContent=s2hm(V11.panIdx)+' - '+s2hm(V11.panIdx+sz);}
+    v11Draw24();
+  };
+  window.v11OnPan=function(v){V11.panIdx=parseInt(v,10);document.getElementById('v11PanLbl').textContent=s2hm(V11.panIdx)+' - '+s2hm(V11.panIdx+V11.winSz);v11Draw24();};
+  window.v11Load24=async function(day){
+    document.getElementById('v11DTod').classList.toggle('act',day==='today');
+    document.getElementById('v11DYst').classList.toggle('act',day==='yesterday');
+    try{
+      const j=await(await fetch('http://'+mip()+'/api/v1/history24?day='+day)).json();
+      V11.raw24=new Array(288).fill(null);
+      (j.d||[]).forEach(s=>{if(s[0]>=0&&s[0]<288)V11.raw24[s[0]]=s;});
+      v11Draw24();
+    }catch(e){}
+  };
+
+  function drawBezier(ctx,pts,col,zY,fa){
+    if(pts.length<2)return;
+    const segs=[];let cur=[pts[0]];
+    for(let i=1;i<pts.length;i++){if(pts[i].s-pts[i-1].s>3){segs.push(cur);cur=[pts[i]];}else cur.push(pts[i]);}
+    segs.push(cur);
+    segs.forEach(seg=>{
+      if(seg.length<2)return;
+      ctx.beginPath();ctx.moveTo(seg[0].x,seg[0].y);
+      for(let i=0;i<seg.length-1;i++){
+        if(V11.smooth){
+          const p0=seg[Math.max(0,i-1)],p1=seg[i],p2=seg[i+1],p3=seg[Math.min(seg.length-1,i+2)];
+          const dx=p2.x-p1.x,m1=(p2.y-p0.y)/(p2.x-p0.x||1),m2=(p3.y-p1.y)/(p3.x-p1.x||1);
+          ctx.bezierCurveTo(p1.x+dx/3,p1.y+m1*dx/3,p2.x-dx/3,p2.y-m2*dx/3,p2.x,p2.y);
+        } else ctx.lineTo(seg[i+1].x,seg[i+1].y);
+      }
+      ctx.strokeStyle=col;ctx.lineWidth=2.3;ctx.stroke();
+      if(fa>0){ctx.lineTo(seg[seg.length-1].x,zY);ctx.lineTo(seg[0].x,zY);ctx.closePath();ctx.fillStyle=col+Math.round(fa*255).toString(16).padStart(2,'0');ctx.fill();}
+    });
+  }
+
+  function v11Draw24(){
+    const c=document.getElementById('v11C24'),w=document.getElementById('v11CWrap'); if(!c||!w||!w.clientWidth)return;
+    const dpr=window.devicePixelRatio||1,W=w.clientWidth,H=w.clientHeight;c.width=W*dpr;c.height=H*dpr;
+    const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+    const pL=42,pR=12,pT=14,pB=22,cW=W-pL-pR,cH=H-pT-pB,s0=V11.panIdx,s1=Math.min(287,V11.panIdx+V11.winSz-1);
+    let maxV=1000,minV=-500;
+    for(let i=s0;i<=s1;i++){const s=V11.raw24[i];if(!s)continue;if(V11.vis.pv&&s[1]!=null)maxV=Math.max(maxV,s[1]);if(V11.vis.lw&&s[2]!=null)maxV=Math.max(maxV,s[2]);if(V11.vis.bt&&s[5]!=null){maxV=Math.max(maxV,s[5]);minV=Math.min(minV,s[5]);}if(s[8]!=null){if(V11.vis.gr&&s[8]>0)maxV=Math.max(maxV,s[8]);if(V11.vis.fg&&s[8]<0)minV=Math.min(minV,s[8]);}}
+    maxV=Math.ceil(maxV/500)*500;minV=Math.floor(minV/500)*500;
+    const span=Math.max(500,maxV-minV),yOf=v=>pT+((maxV-v)/span)*cH,xOf=i=>pL+((i-s0)/Math.max(1,s1-s0))*cW,zY=yOf(0);
+    ctx.font='10px system-ui';ctx.fillStyle='#64748b';ctx.textAlign='right';
+    for(let g=0;g<=4;g++){const v=minV+(span*g/4),y=yOf(v);ctx.strokeStyle=(Math.abs(v)<1)?'#475569':'#111c33';ctx.beginPath();ctx.moveTo(pL,y);ctx.lineTo(W-pR,y);ctx.stroke();ctx.fillText((v/1000).toFixed(1)+'k',pL-5,y+3);}
+    ctx.textAlign='center';const st=Math.max(6,Math.round((s1-s0)/6));for(let i=s0;i<=s1;i+=st)ctx.fillText(s2hm(i),xOf(i),H-6);
+    const mk=fn=>{const a=[];for(let i=s0;i<=s1;i++){const s=V11.raw24[i];if(!s)continue;const v=fn(s);if(v!==null&&v!==undefined)a.push({s:i,x:xOf(i),y:yOf(v)});}return a;};
+    if(V11.vis.pv)drawBezier(ctx,mk(s=>s[1]),'#f59e0b',zY,0.22);
+    if(V11.vis.lw)drawBezier(ctx,mk(s=>s[2]),'#38bdf8',zY,0.16);
+    if(V11.vis.bt)drawBezier(ctx,mk(s=>s[5]),'#22c55e',zY,0.14);
+    if(V11.vis.gr)drawBezier(ctx,mk(s=>(s[8]!=null&&s[8]>=0)?s[8]:null),'#a78bfa',zY,0.14);
+    if(V11.vis.fg)drawBezier(ctx,mk(s=>(s[8]!=null&&s[8]<0)?s[8]:null),'#10b981',zY,0.18);
+    if(V11.cross>=s0&&V11.cross<=s1){const cx=xOf(V11.cross);ctx.strokeStyle='#e2e8f0';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,pT);ctx.lineTo(cx,H-pB);ctx.stroke();ctx.setLineDash([]);}
+  }
+  function crossAt(cx){const r=document.getElementById('v11CWrap').getBoundingClientRect(),rel=Math.max(0,Math.min(1,(cx-r.left-42)/(r.width-54)));V11.cross=Math.round(V11.panIdx+rel*(V11.winSz-1));const s=V11.raw24[V11.cross],t=document.getElementById('v11Tip');if(s){const gr=s[8]||0;t.style.display='block';t.innerHTML='<b>'+s2hm(V11.cross)+'</b> | PV:'+(s[1]??'-')+'W | Load:'+(s[2]??'-')+'W | Batt:'+(s[5]??'-')+'W | '+(gr<0?'Feed:'+Math.abs(gr)+'W':'Grid:'+gr+'W');}else t.style.display='none';v11Draw24();}
+  const cw=document.getElementById('v11CWrap');
+  cw.addEventListener('mousemove',e=>crossAt(e.clientX));
+  cw.addEventListener('touchmove',e=>{if(e.touches[0])crossAt(e.touches[0].clientX);});
+  cw.addEventListener('mouseleave',()=>{V11.cross=-1;document.getElementById('v11Tip').style.display='none';v11Draw24();});
+
+  async function v11LoadHist(){try{const j=await(await fetch('http://'+mip()+'/api/v1/history')).json();V11.hist=j.days||[];v11RenderHist();}catch(e){}}
+  window.v11SetPer=function(p,btn){V11.per=p;btn.parentNode.querySelectorAll('.v11-tab').forEach(b=>b.classList.remove('act'));btn.classList.add('act');v11RenderHist();};
+  function v11RenderHist(){
+    const last=V11.hist.length?V11.hist[V11.hist.length-1]:null;
+    const sub=(V11.per==='day')?(last?[last]:[]):V11.hist;
+    let pv=0,ld=0,gr=0,fg=0,ch=0; sub.forEach(x=>{pv+=x.pv||0;ld+=x.ld||0;gr+=x.gr||0;fg+=x.fg||0;ch+=x.ch||0;});
+    document.getElementById('v11KPv').textContent=pv.toFixed(2)+' kWh';
+    document.getElementById('v11KLd').textContent=ld.toFixed(2)+' kWh';
+    document.getElementById('v11KGr').textContent=gr.toFixed(2)+' kWh';
+    document.getElementById('v11KFg').textContent=fg.toFixed(2)+' kWh';
+    document.getElementById('v11KCh').textContent=ch.toFixed(2)+' kWh';
+    document.getElementById('v11HistRows').innerHTML=V11.hist.slice().reverse().map(x=>'<div class="v11-row"><span>'+x.dt+'</span><b>☀️'+(x.pv||0).toFixed(2)+' · 🏠'+(x.ld||0).toFixed(2)+' · 🔌'+(x.gr||0).toFixed(2)+' · 📤'+(x.fg||0).toFixed(2)+' kWh</b></div>').join('');
+  }
+  window.v11ExportHistCsv=async function(){
+    try{const txt=await(await fetch('http://'+mip()+'/api/v1/history/csv')).text();
+      if(window.SolarCoreApp&&window.SolarCoreApp.saveTextFile)window.SolarCoreApp.saveTextFile('solarcore_a50_history.csv',txt,'text/csv');
+    }catch(e){}
+  };
+
+  // Alarms Modal
+  window.v11OpenAlms=async function(){document.getElementById('v11AlmOv').classList.add('show');try{const j=await(await fetch('http://'+mip()+'/api/v1/alarms')).json();V11.alms=j.alarms||[];v11RenderAlms();}catch(e){}};
+  window.v11AlmF=function(f,btn){V11.af=f;btn.parentNode.querySelectorAll('.v11-tab').forEach(b=>b.classList.remove('act'));btn.classList.add('act');v11RenderAlms();};
+  function v11RenderAlms(){
+    const l=V11.alms.filter(a=>V11.af==='all'?true:(V11.af==='un'?!a.proc:a.proc)),b=document.getElementById('v11AlmRows');
+    if(!l.length){b.innerHTML='<div class="v11-row"><span>لا توجد تنبيهات</span></div>';return;}
+    b.innerHTML=l.map(a=>'<div class="v11-row" style="flex-direction:column;align-items:stretch;gap:4px;border-color:'+(a.proc?'#1e293b':(a.sev===2?'#ef4444':'#f59e0b'))+'"><div style="display:flex;justify-content:space-between"><b>'+(a.sev===2?'🚨 ':a.sev===1?'⚠️ ':'ℹ️ ')+a.code+'</b><span style="direction:ltr;font-size:.72rem">'+a.date+' '+a.time+'</span></div><div>'+a.msg+'</div><div style="display:flex;justify-content:space-between;align-items:center"><span style="color:'+(a.proc?'#22c55e':'#fca5a5')+';font-size:.74rem">'+(a.proc?'✓ معالج':'● غير معالج')+'</span>'+(a.proc?'':'<button class="v11-btn ok" style="height:28px;padding:0 10px" onclick="v11AckAlm('+a.id+',false)">تمييز ✓</button>')+'</div></div>').join('');
+  }
+  window.v11AckAlm=async function(id,all){await fetch('http://'+mip()+'/api/v1/alarms/ack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,all})});v11OpenAlms();};
+  window.v11ExpAlm=function(fmt){
+    const dt=new Date().toISOString().slice(0,10); let fn='solarcore_alarms_'+dt+'.'+fmt, txt='', mime='text/plain';
+    if(fmt==='csv'){mime='text/csv';txt='\uFEFFID,Date,Time,Code,Message,Status\n';V11.alms.forEach(a=>txt+=a.id+','+a.date+','+a.time+','+a.code+',"'+a.msg+'",'+(a.proc?'Processed':'Untreated')+'\n');}
+    else if(fmt==='json'){mime='application/json';txt=JSON.stringify({date:dt,alarms:V11.alms},null,2);}
+    else{txt='SolarCore EMS V11 Alarms ('+dt+')\n';V11.alms.forEach(a=>txt+='['+a.date+' '+a.time+'] '+a.code+' | '+a.msg+'\n');}
+    if(window.SolarCoreApp&&window.SolarCoreApp.saveTextFile)window.SolarCoreApp.saveTextFile(fn,txt,mime);
+  };
+
+  // Interactive Flow Details + Live Bill-Saver AI Dwell Control
+  window.v11OpenFlow=function(k){
+    const d=V11.lastLive; if(!d)return;
+    let t='التفاصيل',rows=[];
+    if(k==='pv'){t='☀️ تفاصيل الألواح الشمسية';rows=[['القدرة',Math.round(d.pvw||0)+' W'],['توليد اليوم',(d.pvkwh||0).toFixed(2)+' kWh'],['المتوقع غداً','~'+(d.est_kwh||0).toFixed(1)+' kWh ('+(d.pv_kwp||3.48)+' kWp)']];}
+    else if(k==='grid'){t='🔌 تفاصيل الشبكة';rows=[['الفولت والتردد',(d.gv||0).toFixed(1)+' V · '+(d.gf||0).toFixed(1)+' Hz'],['السحب / Feed-to-Grid',Math.round(d.gdw||0)+' W / '+Math.round(d.fgw||0)+' W'],['سحب / تصدير اليوم',(d.grkwh||0).toFixed(2)+' / '+(d.fgkwh||0).toFixed(2)+' kWh']];}
+    else if(k==='load'){t='🏠 تفاصيل حمل المنزل';rows=[['الفعلي / الظاهري',Math.round(d.lw||0)+' W · '+Math.round(d.ova||0)+' VA'],['نسبة التحميل',(d.op||0)+' %'],['استهلاك اليوم',(d.ldkwh||0).toFixed(2)+' kWh']];}
+    else if(k==='batt'){t='🔋 السعة الفعلية للبطارية';rows=[['SOC',Math.round(d.bp||0)+' %'],['السعة الفعلية',(d.cap_kwh||10.4).toFixed(2)+' kWh (SOH '+Math.round(d.soh||100)+'%)'],['الطاقة المتبقية',Math.round(d.rem_wh||0)+' Wh'],['شحن اليوم',(d.chkwh||0).toFixed(2)+' kWh']];}
+    else{t='⚙️ تفاصيل الإنفرتر';rows=[['الوضع / الأولوية',(d.md||'-')+' · '+(d.pop_n||'-')+'/'+(d.pcp_n||'-')],['الحرارة / الباص',(d.it||0).toFixed(1)+' °C · '+(d.busv||0)+' V'],['مهلة Bill-Saver AI',(d.bs_dw||60)+' دقيقة']];}
+    document.getElementById('v11FlT').textContent=t;
+    document.getElementById('v11FlR').innerHTML=rows.map(r=>'<div class="v11-row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+    if(d.bs_dw) document.getElementById('v11BsDwell').value=d.bs_dw;
+    document.getElementById('v11FlowOv').classList.add('show');
+  };
+  window.v11PushBsDwell=async function(){
+    const dw=Math.max(15,Math.min(120,parseInt(document.getElementById('v11BsDwell').value||'60',10)));
+    try{await fetch('http://'+mip()+'/api/v1/billsaver',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dwell:dw})});if(window.toast)toast('✅ تم تحديث مهلة Bill-Saver إلى '+dw+' دقيقة');}catch(e){}
+  };
+
+  // Intercept /api/live responses for Alarms count, Tomorrow Est kWh, Actual Cap/SOH + Poll Two-Way /api/v1/a50/config
+  const _origF=window.fetch;
+  window.fetch=function(u,o){
+    return _origF(u,o).then(res=>{
+      if(typeof u==='string'&&u.indexOf('/api/live')>=0){
+        res.clone().json().then(d=>{
+          V11.lastLive=d;
+          const ac=document.getElementById('v11AlmCnt'),ap=document.getElementById('v11AlmPill');
+          if(ac) ac.textContent=(d.alm_un||0);
+          if(ap) ap.className='v11-pill'+((d.alm_un||0)>0?' alm':'');
+        }).catch(()=>{});
+      }
+      return res;
+    });
+  };
+  async function syncA50Remote(){
+    try{
+      const c=await(await _origF('http://'+mip()+'/api/v1/a50/config')).json();
+      if(c.rseq && V11.lastRseq>0 && c.rseq!==V11.lastRseq){ location.reload(); return; }
+      V11.lastRseq=c.rseq||0;
+      if(c.rev && c.rev!==V11.lastRev){
+        V11.lastRev=c.rev;
+        V11.smooth=(c.sm!==false); V11.timeFmt=c.tf||'hm'; V11.vis.fg=(c.s_fg!==false);
+        if(window.S2MNative&&c.br) window.S2MNative.setBrightness(c.br);
+      }
+    }catch(e){}
+  }
+  setInterval(syncA50Remote, 12000);
+})();
+</script>
+
+</body>
+</html>
